@@ -4,6 +4,7 @@
 <meta name="theme-color" content="#0f1512">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
 <title>Mis entrenos</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{--bg:#0f1512;--s:#18211c;--s2:#222e27;--t:#e6efe8;--m:#8fa396;--a:#6fd08c;--ok:#6fd08c;--no:#ef7b6b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.4 system-ui,sans-serif;padding:0 14px calc(80px + env(safe-area-inset-bottom));padding-top:env(safe-area-inset-top)}
@@ -20,6 +21,7 @@ nav button{flex:1;background:none;border:0;padding:14px 0;color:var(--m)}nav but
 .lbl{width:70px;font-size:.8rem;color:var(--m)}.hd{display:flex;gap:6px;font-size:.75rem;color:var(--m);margin-left:30px}.hd span{width:64px;text-align:center}
 .pl input{flex:1;min-width:0;width:auto;padding:8px 2px;text-align:center}.pl button{width:34px;padding:9px 0;flex:none}.hd2 span{flex:1;text-align:center;font-size:.75rem;color:var(--m)}
 input:disabled{opacity:.65}button.ck{color:var(--m)}button.dn{background:var(--a);color:#0f1512;border:0;font-weight:700}
+.btn{display:block;text-align:center;padding:9px 10px;border:1px solid #34443b;border-radius:8px;background:var(--s2);cursor:pointer}.bar{height:8px;background:var(--s2);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--a)}
 </style></head><body><div id="app"></div>
 <nav><button id="n1" onclick="go('home')">Plan</button><button id="n2" onclick="go('stats')">Estadísticas</button><button id="n3" onclick="go('ajustes')">Cuenta</button></nav>
 <script>
@@ -144,7 +146,7 @@ function day(){
     <input id="p${x}_${j}" class="n" inputmode="decimal" value="${esc(v.p)}" ${dn?'disabled':''} oninput="dr(${x},${j},'p',this.value)">
     ${dn?`<button class="dn" onclick="undo(${x},${j})">✓</button>`:`<button class="ck" onclick="reg(${x},${j})">✓</button>`}</div>`}).join('')}
   <div class="row"><button onclick="regAll(${x})">Registrar todas</button></div>
-  ${b?`<div class="row"><input class="f" placeholder="Enlace del vídeo (YouTube)" value="${esc(e.video)}" onchange="setV(${x},this.value)">${e.video?`<button onclick="window.open('${esc(e.video)}','_blank')">▶ Ver</button>`:''}</div>`:''}
+  ${b?vid(e,x):''}
   <div class="row"><input placeholder="Nota" value="${esc(e.note)}" onchange="W(V.w).days[V.d].ex[${x}].note=this.value;save()"></div></div>`}).join('');
 }
 function cls(e,s,l){if(e.type!='b'||l.w===''||l.w==null||s.w===''||s.w==null)return'';return Math.abs(l.w-s.w)<=(s.t||0)?'ok':'no'}
@@ -158,6 +160,50 @@ function reg(x,j,quiet){const e=CE(x),g=c=>num(document.getElementById(c+x+'_'+j
 function regAll(x){const e=CE(x);SETS(e).forEach((s,j)=>{if(!isDone(e.log[j]))reg(x,j,true)});render()}
 function undo(x,j){const e=CE(x);D[dk(x,j)]={...e.log[j]};e.log[j]=null;save();render()}
 function setV(x,v){CE(x).video=v.trim();save();render()}
+/* ---------- VÍDEOS (YouTube) ---------- */
+const YT_CID='149814237772-ld425g74q7q0uitcs3unnqvggcskkiro.apps.googleusercontent.com';
+let ytTok=null,ytExp=0,PEND={},UP=null,WL=null;
+const ytId=u=>{const m=String(u||'').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);return m?m[1]:''};
+async function wl(on){try{if(on)WL=await navigator.wakeLock.request('screen');else if(WL){await WL.release();WL=null}}catch(e){}}
+function ytAuth(){return new Promise((ok,ko)=>{
+  if(ytTok&&Date.now()<ytExp-60000)return ok(ytTok);
+  if(!window.google||!google.accounts)return ko(new Error('No se pudo cargar el inicio de sesión de Google. ¿Tienes conexión?'));
+  google.accounts.oauth2.initTokenClient({client_id:YT_CID,scope:'https://www.googleapis.com/auth/youtube.upload',
+    callback:r=>{if(r.error)return ko(new Error(r.error_description||r.error));ytTok=r.access_token;ytExp=Date.now()+r.expires_in*1000;ok(ytTok)},
+    error_callback:()=>ko(new Error('Inicio de sesión cancelado'))}).requestAccessToken({prompt:''})})}
+const errMsg=r=>{try{return JSON.parse(r.responseText).error.message}catch(e){return 'error '+r.status}};
+function ytUpload(tok,file,title,prog){return new Promise((ok,ko)=>{
+  const meta={snippet:{title:title.slice(0,100),description:'Registro de entrenamiento',categoryId:'17'},status:{privacyStatus:'unlisted',selfDeclaredMadeForKids:false}},ty=file.type||'video/*';
+  const a=new XMLHttpRequest();a.open('POST','https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status');
+  a.setRequestHeader('Authorization','Bearer '+tok);a.setRequestHeader('Content-Type','application/json; charset=UTF-8');
+  a.setRequestHeader('X-Upload-Content-Length',file.size);a.setRequestHeader('X-Upload-Content-Type',ty);
+  a.onload=()=>{if(a.status!=200)return ko(new Error(errMsg(a)));const loc=a.getResponseHeader('Location');if(!loc)return ko(new Error('Respuesta inesperada de YouTube'));
+    const b=new XMLHttpRequest();b.open('PUT',loc);b.setRequestHeader('Content-Type',ty);
+    b.upload.onprogress=ev=>{if(ev.lengthComputable)prog(Math.round(ev.loaded/ev.total*100))};
+    b.onload=()=>{if(b.status==200||b.status==201){try{ok(JSON.parse(b.responseText).id)}catch(e){ko(new Error('Respuesta inesperada de YouTube'))}}else ko(new Error(errMsg(b)))};
+    b.onerror=()=>ko(new Error('Se cortó la conexión'));b.send(file)};
+  a.onerror=()=>ko(new Error('Error de conexión'));a.send(JSON.stringify(meta))})}
+function setUP(p){if(!UP)return;UP.p=p;const b=document.getElementById('bar'),t=document.getElementById('ust');if(b)b.style.width=p+'%';if(t)t.textContent='Subiendo… '+p+' %'}
+function pick(x,f){if(f){PEND[dk(x,'v')]=f;render()}}
+function delP(x){delete PEND[dk(x,'v')];render()}
+function delV(x){if(confirm('¿Quitar el enlace? (el vídeo no se borra de YouTube)')){CE(x).video='';save();render()}}
+function showV(x){V.pl=V.pl===x?null:x;render()}
+function subir(x){const k=dk(x,'v'),f=PEND[k];if(!f||UP)return;
+  if(!navigator.onLine)return alert('Sin conexión a internet');
+  const e=CE(x),w=W(V.w),d=w.days[V.d],wid=w.id,di=V.d,eid=e.id,title=`${e.name} · ${w.name} · ${d.name}`;
+  UP={k,p:0};wl(true);render();
+  ytAuth().then(t=>ytUpload(t,f,title,setUP)).then(id=>{
+    const ee=W(wid)&&W(wid).days[di]&&W(wid).days[di].ex.find(z=>z.id==eid);
+    if(ee){ee.video='https://youtu.be/'+id;save()}
+    delete PEND[k];UP=null;wl(false);render();alert('Vídeo subido ✓ YouTube puede tardar unos minutos en procesarlo.')
+  }).catch(err=>{UP=null;wl(false);render();alert('No se pudo subir: '+err.message)})}
+function vid(e,x){const k=dk(x,'v'),f=PEND[k],id=ytId(e.video);
+  if(e.video)return `<div class="row"><button class="f" onclick="window.open('${esc(e.video)}','_blank')">▶ Abrir en YouTube</button><button onclick="showV(${x})">${V.pl===x?'Ocultar':'Ver aquí'}</button><button class="g" onclick="delV(${x})">✕</button></div>`+
+    (V.pl===x&&id?`<iframe src="https://www.youtube.com/embed/${id}" style="width:100%;aspect-ratio:16/9;border:0;border-radius:8px" allowfullscreen></iframe>`:'');
+  if(UP&&UP.k==k)return `<div class="row"><div class="f"><div class="bar"><i id="bar" style="width:${UP.p}%"></i></div><small id="ust">${UP.p?'Subiendo… '+UP.p+' %':'Conectando con Google…'}</small></div></div><small>No cierres la app hasta que termine.</small>`;
+  if(f)return `<div class="row"><span class="f">${esc(f.name)} · ${(f.size/1048576).toFixed(0)} MB</span><button class="p" onclick="subir(${x})">Subir a YouTube</button><button class="g" onclick="delP(${x})">✕</button></div>`;
+  return `<div class="row"><label class="btn f">📹 Elegir vídeo de la galería<input type="file" accept="video/*" hidden onchange="pick(${x},this.files[0])"></label></div>
+  <div class="row"><input class="f" placeholder="…o pega un enlace de YouTube" onchange="setV(${x},this.value)"></div>`}
 /* ---------- ESTADÍSTICAS ---------- */
 function series(name){ // por semana: mejor 1RM estimado, peso máx, volumen
   return S.weeks.map(w=>{let b=0,m=0,v=0;
