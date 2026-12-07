@@ -1,23 +1,25 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#14171a">
+<meta name="theme-color" content="#0f1512">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
 <title>Mis entrenos</title>
 <style>
-:root{--bg:#14171a;--s:#1f2428;--s2:#2a3036;--t:#eceae4;--m:#9aa1a8;--a:#e8c547;--ok:#5fcf8a;--no:#ef7b6b}
+:root{--bg:#0f1512;--s:#18211c;--s2:#222e27;--t:#e6efe8;--m:#8fa396;--a:#6fd08c;--ok:#6fd08c;--no:#ef7b6b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.4 system-ui,sans-serif;padding:0 14px calc(80px + env(safe-area-inset-bottom));padding-top:env(safe-area-inset-top)}
 h1{font-size:1.5rem;margin:18px 0 10px}h2{font-size:1.1rem;margin:0 0 6px}small,.m{color:var(--m)}
 .card{background:var(--s);border-radius:10px;padding:12px;margin:10px 0}
-button,select,input{font:inherit;color:var(--t);background:var(--s2);border:1px solid #3a424a;border-radius:8px;padding:9px 10px}
-button{cursor:pointer}button.p{background:var(--a);color:#14171a;border:0;font-weight:700}button.g{background:none;border:0;color:var(--m)}
+button,select,input{font:inherit;color:var(--t);background:var(--s2);border:1px solid #34443b;border-radius:8px;padding:9px 10px}
+button{cursor:pointer}button.p{background:var(--a);color:#0f1512;border:0;font-weight:700}button.g{background:none;border:0;color:var(--m)}
 input{width:100%}input.n{width:64px;text-align:center;padding:8px 4px}
 .row{display:flex;gap:6px;align-items:center;margin:5px 0;flex-wrap:wrap}.row>.f{flex:1;min-width:120px}
 .ok{border-color:var(--ok)!important;color:var(--ok)}.no{border-color:var(--no)!important;color:var(--no)}
 .b{border-left:4px solid var(--a)}.tag{font-size:.8rem;color:var(--a)}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--s);display:flex;padding-bottom:env(safe-area-inset-bottom);border-top:1px solid #3a424a}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--s);display:flex;padding-bottom:env(safe-area-inset-bottom);border-top:1px solid #34443b}
 nav button{flex:1;background:none;border:0;padding:14px 0;color:var(--m)}nav button.on{color:var(--a);font-weight:700}
 .lbl{width:70px;font-size:.8rem;color:var(--m)}.hd{display:flex;gap:6px;font-size:.75rem;color:var(--m);margin-left:30px}.hd span{width:64px;text-align:center}
+.pl input{flex:1;min-width:0;width:auto;padding:8px 2px;text-align:center}.pl button{width:34px;padding:9px 0;flex:none}.hd2 span{flex:1;text-align:center;font-size:.75rem;color:var(--m)}
+input:disabled{opacity:.65}button.ck{color:var(--m)}button.dn{background:var(--a);color:#0f1512;border:0;font-weight:700}
 </style></head><body><div id="app"></div>
 <nav><button id="n1" onclick="go('home')">Plan</button><button id="n2" onclick="go('stats')">Estadísticas</button><button id="n3" onclick="go('ajustes')">Cuenta</button></nav>
 <script>
@@ -25,6 +27,10 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S;try{S=JSON.parse(localStorage.getItem('entrenos'))}catch(e){}
 S=S||{mesos:[],weeks:[]};
+function migrate(d){d.weeks.forEach(w=>w.days.forEach(y=>y.ex.forEach(e=>{if(e.groups)return;const g=[];
+  (e.sets||[]).forEach(t=>{const k=JSON.stringify(t),l=g[g.length-1];l&&l.k==k?l.g.n++:g.push({k,g:{n:1,...t}})});
+  e.groups=g.map(z=>z.g);if(!e.groups.length)e.groups=[{n:1,r:'',p:'',w:'',t:''}];delete e.sets})))}
+migrate(S);
 const SB='https://jkxhzbcvfgkzralgjevg.supabase.co',KEY='sb_publishable_j9sZNTNbrM9D-KByfWKVdQ_A2JKhPa4';
 let SE=null,ST='',tm;try{SE=JSON.parse(localStorage.getItem('sb_sess'))}catch(e){}
 function setSt(s){ST=s;const e=document.getElementById('st');if(e)e.textContent=s}
@@ -39,7 +45,7 @@ async function push(){const t=await tok();if(!t)return setSt('Sin conexión: se 
 async function pull(){const t=await tok();if(!t)return setSt('Sin conexión');
   try{const r=await fetch(SB+'/rest/v1/datos?select=contenido&user_id=eq.'+SE.u,{headers:hdr(t)});if(!r.ok)throw 0;
   const a=await r.json(),rem=a[0]&&a[0].contenido;
-  if(rem&&rem.weeks&&(rem._t||0)>(S._t||0)){if(S.weeks.length)localStorage.setItem('entrenos_prev',JSON.stringify(S));S=rem;localStorage.setItem('entrenos',JSON.stringify(S));localStorage.removeItem('dirty');render();setSt('Sincronizado ✓')}
+  if(rem&&rem.weeks&&(rem._t||0)>(S._t||0)){if(S.weeks.length)localStorage.setItem('entrenos_prev',JSON.stringify(S));migrate(rem);S=rem;localStorage.setItem('entrenos',JSON.stringify(S));localStorage.removeItem('dirty');render();setSt('Sincronizado ✓')}
   else if(!rem||!rem.weeks||(S._t||0)>(rem._t||0)||localStorage.getItem('dirty'))push();else setSt('Sincronizado ✓')}catch(e){setSt('Sin conexión')}}
 async function login(up){const m=document.getElementById('em').value.trim(),p=document.getElementById('pw').value;
   try{if(up){const j=await auth('signup',{email:m,password:p});if(!j.access_token){alert('Cuenta creada. Revisa tu correo, pulsa el enlace de confirmación y vuelve aquí a pulsar Entrar.');return}setSess(j)}
@@ -69,8 +75,8 @@ function home(){
   S.mesos.slice().reverse().forEach(m=>{
     const ws=S.weeks.filter(w=>w.meso==m.id);
     h+=`<div class="card"><h2>${esc(m.name)}</h2>`+(ws.length?'':'<small>Sin semanas todavía</small>')+
-    ws.map(w=>{const t=w.days.reduce((a,d)=>a+d.ex.reduce((b,e)=>b+e.sets.length,0),0),
-      f=w.days.reduce((a,d)=>a+d.ex.reduce((b,e)=>b+e.log.filter(l=>l&&l.w!==''&&l.r!=='').length,0),0);
+    ws.map(w=>{const t=w.days.reduce((a,d)=>a+d.ex.reduce((b,e)=>b+SETS(e).length,0),0),
+      f=w.days.reduce((a,d)=>a+d.ex.reduce((b,e)=>b+e.log.filter(l=>isDone(l)).length,0),0);
       return `<div class="row"><button class="f" onclick="go('week',{w:'${w.id}'})">${esc(w.name)} <small>· ${f}/${t} series</small></button></div>`}).join('')+'</div>';
   });
   return h;
@@ -83,7 +89,7 @@ function newWeek(){
   const n=prompt('Nombre de la semana',`Semana ${S.weeks.filter(w=>w.meso==m.id).length+1}`);if(!n)return;
   let w={id:uid(),meso:m.id,name:n,days:[1,2,3,4].map(i=>({name:'Día '+i,ex:[]}))};
   if(prev&&confirm('¿Copiar la estructura de "'+prev.name+'" (sin los registros)?'))
-    w.days=prev.days.map(d=>({name:d.name,ex:d.ex.map(e=>({id:uid(),name:e.name,type:e.type,sets:e.sets.map(s=>({...s})),log:[],video:'',note:''}))}));
+    w.days=prev.days.map(d=>({name:d.name,ex:d.ex.map(e=>({id:uid(),name:e.name,type:e.type,groups:e.groups.map(g=>({...g})),log:[],video:'',note:''}))}));
   S.weeks.push(w);save();go('edit',{w:w.id});
 }
 /* ---------- SEMANA ---------- */
@@ -97,48 +103,61 @@ function week(){
     ${ac.length?`<small>${ac.map(e=>esc(e.name)).join(', ')}</small>`:''}${d.ex.length?'':'<small>Vacío: añade ejercicios en "Editar plan"</small>'}</div>`}).join('');
 }
 function delWeek(id){if(confirm('¿Borrar esta semana y sus registros?')){S.weeks=S.weeks.filter(w=>w.id!=id);save();go('home')}}
-function summ(e){ // agrupa series iguales: 3×5 @8 · 100kg
-  const g=[];e.sets.forEach(s=>{const k=JSON.stringify(s),l=g[g.length-1];l&&l.k==k?l.n++:g.push({k,n:1,s})});
-  return g.map(({n,s})=>`${n}×${s.r||'?'}${s.p?' @'+s.p:''}${e.type=='b'&&s.w?' · '+s.w+'kg'+(s.t?'±'+s.t:''):''}`).join(' + ');
+function summ(e){
+  return e.groups.map(g=>`${g.n||1}×${g.r||'?'}${g.p?' @'+g.p:''}${e.type=='b'&&g.w?' · '+g.w+'kg'+(g.t?'±'+g.t:''):''}`).join(' + ');
 }
 /* ---------- EDITAR PLAN ---------- */
+const SETS=e=>e.groups.flatMap(g=>Array.from({length:g.n||1},()=>g));
+const EX=(w,i,x)=>W(w).days[i].ex[x];
+const isDone=l=>l&&l.r!==''&&l.r!=null;
 function edit(){
   const w=W(V.w);
   return `<div class="row"><button class="g" onclick="go('week',{w:'${w.id}'})">‹ Atrás</button></div><h1>Plan: ${esc(w.name)}</h1>
   <datalist id="dl">${names().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
   <div class="row"><input value="${esc(w.name)}" onchange="W('${w.id}').name=this.value;save()"></div>`+
   w.days.map((d,i)=>`<div class="card"><div class="row"><input value="${esc(d.name)}" onchange="W('${w.id}').days[${i}].name=this.value;save()"></div>
-  ${d.ex.map((e,x)=>`<div class="card b" style="background:var(--s2)"><div class="row"><span class="tag">${e.type=='b'?'Básico':'Accesorio'}</span><input class="f" list="dl" placeholder="Ejercicio" value="${esc(e.name)}" onchange="W('${w.id}').days[${i}].ex[${x}].name=this.value;save()"><button class="g" onclick="delEx('${w.id}',${i},${x})">✕</button></div>
-  <div class="hd"><span>Reps</span><span>RPE</span>${e.type=='b'?'<span>Kg</span><span>±</span>':''}</div>
-  ${e.sets.map((s,j)=>`<div class="row"><small style="width:24px">${j+1}</small>${['r','p',...(e.type=='b'?['w','t']:[])].map(k=>`<input class="n" inputmode="decimal" value="${esc(s[k])}" onchange="setT('${w.id}',${i},${x},${j},'${k}',this.value)">`).join('')}<button class="g" onclick="delSet('${w.id}',${i},${x},${j})">−</button></div>`).join('')}
-  <button onclick="addSet('${w.id}',${i},${x})">+ Serie</button></div>`).join('')}
+  ${d.ex.map((e,x)=>{const b=e.type=='b',ks=['n','r','p',...(b?['w','t']:[])];return `<div class="card b" style="background:var(--s2)"><div class="row"><span class="tag">${b?'Básico':'Accesorio'}</span><input class="f" list="dl" placeholder="Ejercicio" value="${esc(e.name)}" onchange="EX('${w.id}',${i},${x}).name=this.value;save()"><button class="g" onclick="delEx('${w.id}',${i},${x})">✕</button></div>
+  <div class="row pl hd2">${['Series','Reps','RPE',...(b?['Kg','±']:[])].map(t=>`<span>${t}</span>`).join('')}<span style="width:34px;flex:none"></span></div>
+  ${e.groups.map((g,j)=>`<div class="row pl">${ks.map(k=>`<input inputmode="decimal" value="${esc(g[k])}" onchange="setG('${w.id}',${i},${x},${j},'${k}',this.value)">`).join('')}<button class="g" onclick="delGrp('${w.id}',${i},${x},${j})">−</button></div>`).join('')}
+  <button onclick="addGrp('${w.id}',${i},${x})">+ Grupo de series</button>${b?'<div><small>Ej.: 1×3 @9 · 140 kg y después 2×3 @8 · 120 kg</small></div>':''}</div>`}).join('')}
   <div class="row"><button onclick="addEx('${w.id}',${i},'b')">+ Básico</button><button onclick="addEx('${w.id}',${i},'a')">+ Accesorio</button></div></div>`).join('')+
   `<button class="p" style="width:100%" onclick="go('week',{w:'${w.id}'})">Listo</button>`;
 }
-const EX=(w,i,x)=>W(w).days[i].ex[x];
-function addEx(w,i,t){W(w).days[i].ex.push({id:uid(),name:'',type:t,sets:[{r:'',p:'',w:'',t:''}],log:[],video:'',note:''});save();render()}
+const G0=()=>({n:1,r:'',p:'',w:'',t:''});
+function addEx(w,i,t){W(w).days[i].ex.push({id:uid(),name:'',type:t,groups:[G0()],log:[],video:'',note:''});save();render()}
 function delEx(w,i,x){if(confirm('¿Quitar ejercicio?')){W(w).days[i].ex.splice(x,1);save();render()}}
-function addSet(w,i,x){const e=EX(w,i,x);e.sets.push({...(e.sets[e.sets.length-1]||{r:'',p:'',w:'',t:''})});save();render()}
-function delSet(w,i,x,j){const e=EX(w,i,x);if(e.sets.length>1){e.sets.splice(j,1);e.log.splice(j,1);save();render()}}
-function setT(w,i,x,j,k,v){EX(w,i,x).sets[j][k]=k=='r'||k=='p'||k=='w'||k=='t'?num(v):v;save()}
+function addGrp(w,i,x){const e=EX(w,i,x);e.groups.push({...(e.groups[e.groups.length-1]||G0()),n:1});save();render()}
+function delGrp(w,i,x,j){const e=EX(w,i,x);if(e.groups.length>1){const st=e.groups.slice(0,j).reduce((a,g)=>a+(g.n||1),0);e.log.splice(st,e.groups[j].n||1);e.groups.splice(j,1);save();render()}}
+function setG(w,i,x,j,k,v){let n=num(v);if(k=='n')n=Math.max(1,Math.round(n)||1);EX(w,i,x).groups[j][k]=n;save()}
 /* ---------- DÍA / REGISTRO ---------- */
+let D={};const dk=(x,j)=>V.w+V.d+'_'+x+'_'+j;
 function day(){
   const w=W(V.w),d=w.days[V.d];
   return `<div class="row"><button class="g" onclick="go('week',{w:'${w.id}'})">‹ ${esc(w.name)}</button></div><h1>${esc(d.name)}</h1>`+
   (d.ex.length?'':'<div class="card m">Este día no tiene ejercicios. Añádelos en "Editar plan".</div>')+
-  d.ex.map((e,x)=>`<div class="card ${e.type=='b'?'b':''}"><h2>${esc(e.name)||'(sin nombre)'}</h2><small>${summ(e)}</small>
+  d.ex.map((e,x)=>{const b=e.type=='b';return `<div class="card ${b?'b':''}"><h2>${esc(e.name)||'(sin nombre)'}</h2><small>${summ(e)}</small>
   <div class="hd" style="margin-top:6px"><span>Kg</span><span>Reps</span><span>RPE</span></div>
-  ${e.sets.map((s,j)=>{const l=e.log[j]||{};return `<div class="row"><small style="width:24px">${j+1}</small>
-    <input id="w${x}_${j}" class="n ${cls(e,s,l)}" inputmode="decimal" placeholder="${e.type=='b'?s.w||'':''}" value="${esc(l.w)}" onchange="setL(${x},${j},'w',this.value)">
-    <input class="n" inputmode="decimal" placeholder="${s.r||''}" value="${esc(l.r)}" onchange="setL(${x},${j},'r',this.value)">
-    <input class="n" inputmode="decimal" placeholder="${s.p||''}" value="${esc(l.p)}" onchange="setL(${x},${j},'p',this.value)"></div>`}).join('')}
-  ${e.type=='b'?`<div class="row"><input class="f" placeholder="Enlace del vídeo (YouTube)" value="${esc(e.video)}" onchange="setV(${x},this.value)">${e.video?`<button onclick="window.open('${esc(e.video)}','_blank')">▶ Ver</button>`:''}</div>`:''}
-  <div class="row"><input placeholder="Nota" value="${esc(e.note)}" onchange="W(V.w).days[V.d].ex[${x}].note=this.value;save()"></div></div>`).join('');
+  ${SETS(e).map((s,j)=>{const l=e.log[j],dn=isDone(l),v=dn?l:{w:b?s.w:'',r:s.r,p:s.p,...D[dk(x,j)]};
+   return `<div class="row"><small style="width:24px">${j+1}</small>
+    <input id="w${x}_${j}" class="n ${cls(e,s,v)}" inputmode="decimal" value="${esc(v.w)}" ${dn?'disabled':''} oninput="dr(${x},${j},'w',this.value)">
+    <input id="r${x}_${j}" class="n" inputmode="decimal" value="${esc(v.r)}" ${dn?'disabled':''} oninput="dr(${x},${j},'r',this.value)">
+    <input id="p${x}_${j}" class="n" inputmode="decimal" value="${esc(v.p)}" ${dn?'disabled':''} oninput="dr(${x},${j},'p',this.value)">
+    ${dn?`<button class="dn" onclick="undo(${x},${j})">✓</button>`:`<button class="ck" onclick="reg(${x},${j})">✓</button>`}</div>`}).join('')}
+  <div class="row"><button onclick="regAll(${x})">Registrar todas</button></div>
+  ${b?`<div class="row"><input class="f" placeholder="Enlace del vídeo (YouTube)" value="${esc(e.video)}" onchange="setV(${x},this.value)">${e.video?`<button onclick="window.open('${esc(e.video)}','_blank')">▶ Ver</button>`:''}</div>`:''}
+  <div class="row"><input placeholder="Nota" value="${esc(e.note)}" onchange="W(V.w).days[V.d].ex[${x}].note=this.value;save()"></div></div>`}).join('');
 }
-function cls(e,s,l){if(e.type!='b'||l.w===''||l.w==null||s.w==='')return'';return Math.abs(l.w-s.w)<=(s.t||0)?'ok':'no'}
-function setL(x,j,k,v){const e=W(V.w).days[V.d].ex[x];e.log[j]=e.log[j]||{w:'',r:'',p:''};e.log[j][k]=num(v);save();
-  if(k=='w'){const s=e.sets[j],i=document.getElementById('w'+x+'_'+j);if(i)i.className='n '+cls(e,s,e.log[j])}}
-function setV(x,v){W(V.w).days[V.d].ex[x].video=v.trim();save();render()}
+function cls(e,s,l){if(e.type!='b'||l.w===''||l.w==null||s.w===''||s.w==null)return'';return Math.abs(l.w-s.w)<=(s.t||0)?'ok':'no'}
+const CE=x=>W(V.w).days[V.d].ex[x];
+function dr(x,j,k,v){const key=dk(x,j);D[key]=D[key]||{};D[key][k]=num(v);
+  if(k=='w'){const e=CE(x),i=document.getElementById('w'+x+'_'+j);if(i)i.className='n '+cls(e,SETS(e)[j],{w:num(v)})}}
+function reg(x,j,quiet){const e=CE(x),g=c=>num(document.getElementById(c+x+'_'+j).value),l={w:g('w'),r:g('r'),p:g('p')};
+  if(l.r===''){if(!quiet)alert('Indica las repeticiones');return}
+  if(e.type=='b'&&l.w===''){if(!quiet)alert('Indica el peso');return}
+  e.log[j]=l;delete D[dk(x,j)];save();if(!quiet)render()}
+function regAll(x){const e=CE(x);SETS(e).forEach((s,j)=>{if(!isDone(e.log[j]))reg(x,j,true)});render()}
+function undo(x,j){const e=CE(x);D[dk(x,j)]={...e.log[j]};e.log[j]=null;save();render()}
+function setV(x,v){CE(x).video=v.trim();save();render()}
 /* ---------- ESTADÍSTICAS ---------- */
 function series(name){ // por semana: mejor 1RM estimado, peso máx, volumen
   return S.weeks.map(w=>{let b=0,m=0,v=0;
@@ -156,15 +175,15 @@ function stats(){
 function drawChart(){
   const p=series(V.ex),s=document.getElementById('ch');if(!s||p.length<1)return;
   const vs=p.map(x=>x.b),lo=Math.min(...vs)*.97,hi=Math.max(...vs)*1.03||1,X=i=>20+(p.length>1?i*(280/(p.length-1)):140),Y=v=>130-(hi==lo?.5:(v-lo)/(hi-lo))*110;
-  s.innerHTML=`<polyline fill="none" stroke="#e8c547" stroke-width="2.5" points="${p.map((x,i)=>X(i)+','+Y(x.b)).join(' ')}"/>`+
-  p.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.b)}" r="4" fill="#e8c547"/><text x="${X(i)}" y="${Y(x.b)-9}" fill="#eceae4" font-size="10" text-anchor="middle">${x.b.toFixed(0)}</text>`).join('');
+  s.innerHTML=`<polyline fill="none" stroke="#6fd08c" stroke-width="2.5" points="${p.map((x,i)=>X(i)+','+Y(x.b)).join(' ')}"/>`+
+  p.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.b)}" r="4" fill="#6fd08c"/><text x="${X(i)}" y="${Y(x.b)-9}" fill="#e6efe8" font-size="10" text-anchor="middle">${x.b.toFixed(0)}</text>`).join('');
 }
 /* ---------- COPIA DE SEGURIDAD ---------- */
 function ajustes(){return cuenta()+`<h1>Copia de seguridad</h1><div class="card"><p>Tus datos están en este móvil. Guarda una copia de vez en cuando (por ejemplo, en Google Drive).</p>
 <div class="row"><button class="p" onclick="exp()">Descargar copia</button></div>
 <div class="row"><input type="file" accept=".json" onchange="imp(this.files[0])"></div><small>Al restaurar se reemplazan los datos actuales.</small></div>`}
 function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='entrenos-'+new Date().toISOString().slice(0,10)+'.json';a.click()}
-function imp(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.weeks||!d.mesos)throw 0;S=d;save();alert('Copia restaurada');go('home')}catch(e){alert('El archivo no es una copia válida')}};r.readAsText(f)}
+function imp(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.weeks||!d.mesos)throw 0;migrate(d);S=d;save();alert('Copia restaurada');go('home')}catch(e){alert('El archivo no es una copia válida')}};r.readAsText(f)}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 render();if(SE)pull();
 document.addEventListener('visibilitychange',()=>{if(!SE)return;if(document.hidden){if(localStorage.getItem('dirty'))push()}else pull()});
