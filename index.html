@@ -19,13 +19,36 @@ nav{position:fixed;left:0;right:0;bottom:0;background:var(--s);display:flex;padd
 nav button{flex:1;background:none;border:0;padding:14px 0;color:var(--m)}nav button.on{color:var(--a);font-weight:700}
 .lbl{width:70px;font-size:.8rem;color:var(--m)}.hd{display:flex;gap:6px;font-size:.75rem;color:var(--m);margin-left:30px}.hd span{width:64px;text-align:center}
 </style></head><body><div id="app"></div>
-<nav><button id="n1" onclick="go('home')">Plan</button><button id="n2" onclick="go('stats')">Estadísticas</button><button id="n3" onclick="go('ajustes')">Copia</button></nav>
+<nav><button id="n1" onclick="go('home')">Plan</button><button id="n2" onclick="go('stats')">Estadísticas</button><button id="n3" onclick="go('ajustes')">Cuenta</button></nav>
 <script>
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S;try{S=JSON.parse(localStorage.getItem('entrenos'))}catch(e){}
 S=S||{mesos:[],weeks:[]};
-const save=()=>localStorage.setItem('entrenos',JSON.stringify(S));
+const SB='https://jkxhzbcvfgkzralgjevg.supabase.co',KEY='sb_publishable_j9sZNTNbrM9D-KByfWKVdQ_A2JKhPa4';
+let SE=null,ST='',tm;try{SE=JSON.parse(localStorage.getItem('sb_sess'))}catch(e){}
+function setSt(s){ST=s;const e=document.getElementById('st');if(e)e.textContent=s}
+const hdr=t=>({apikey:KEY,'Content-Type':'application/json',Authorization:'Bearer '+(t||KEY)});
+async function auth(p,b){const r=await fetch(SB+'/auth/v1/'+p,{method:'POST',headers:hdr(),body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw new Error(j.msg||j.error_description||j.message||'Error de conexión');return j}
+function setSess(j){SE={a:j.access_token,r:j.refresh_token,e:Date.now()/1000+j.expires_in,u:j.user.id,m:j.user.email};localStorage.setItem('sb_sess',JSON.stringify(SE))}
+async function tok(){if(!SE)return null;if(SE.e-60<Date.now()/1000){try{setSess(await auth('token?grant_type=refresh_token',{refresh_token:SE.r}))}catch(e){return null}}return SE.a}
+const save=()=>{S._t=Date.now();localStorage.setItem('entrenos',JSON.stringify(S));if(SE){localStorage.setItem('dirty','1');setSt('Guardando…');clearTimeout(tm);tm=setTimeout(push,1500)}};
+async function push(){const t=await tok();if(!t)return setSt('Sin conexión: se sincronizará más tarde');
+  try{const r=await fetch(SB+'/rest/v1/datos?on_conflict=user_id',{method:'POST',headers:{...hdr(t),Prefer:'resolution=merge-duplicates'},body:JSON.stringify({user_id:SE.u,contenido:S,actualizado:new Date().toISOString()})});
+  if(!r.ok)throw 0;localStorage.removeItem('dirty');setSt('Sincronizado ✓')}catch(e){setSt('Error al sincronizar: se reintentará')}}
+async function pull(){const t=await tok();if(!t)return setSt('Sin conexión');
+  try{const r=await fetch(SB+'/rest/v1/datos?select=contenido&user_id=eq.'+SE.u,{headers:hdr(t)});if(!r.ok)throw 0;
+  const a=await r.json(),rem=a[0]&&a[0].contenido;
+  if(rem&&rem.weeks&&(rem._t||0)>(S._t||0)){if(S.weeks.length)localStorage.setItem('entrenos_prev',JSON.stringify(S));S=rem;localStorage.setItem('entrenos',JSON.stringify(S));localStorage.removeItem('dirty');render();setSt('Sincronizado ✓')}
+  else if(!rem||!rem.weeks||(S._t||0)>(rem._t||0)||localStorage.getItem('dirty'))push();else setSt('Sincronizado ✓')}catch(e){setSt('Sin conexión')}}
+async function login(up){const m=document.getElementById('em').value.trim(),p=document.getElementById('pw').value;
+  try{if(up){const j=await auth('signup',{email:m,password:p});if(!j.access_token){alert('Cuenta creada. Revisa tu correo, pulsa el enlace de confirmación y vuelve aquí a pulsar Entrar.');return}setSess(j)}
+  else setSess(await auth('token?grant_type=password',{email:m,password:p}));
+  go('ajustes');await pull()}catch(e){alert(e.message)}}
+function logout(){if(!confirm('¿Cerrar sesión? Tus datos seguirán en este móvil y en la nube.'))return;SE=null;localStorage.removeItem('sb_sess');go('ajustes')}
+function cuenta(){return SE?`<h1>Cuenta</h1><div class="card"><p>Sesión iniciada como <b>${esc(SE.m)}</b></p><p class="m" id="st">${esc(ST)}</p><div class="row"><button class="p" onclick="pull()">Sincronizar ahora</button><button onclick="logout()">Cerrar sesión</button></div></div>`
+:`<h1>Cuenta</h1><div class="card"><p>Entra para guardar tus datos en la nube y verlos en el móvil y en el ordenador.</p><div class="row"><input id="em" type="email" placeholder="Correo"></div><div class="row"><input id="pw" type="password" placeholder="Contraseña (mínimo 6 caracteres)"></div><div class="row"><button class="p" onclick="login(false)">Entrar</button><button onclick="login(true)">Crear cuenta</button></div></div>`}
+
 const W=id=>S.weeks.find(w=>w.id==id);
 let V={v:'home'};
 function go(v,p={}){V={v,...p};render();scrollTo(0,0)}
@@ -41,7 +64,7 @@ function render(){
 }
 /* ---------- INICIO ---------- */
 function home(){
-  let h='<h1>Mis entrenos</h1><div class="row"><button class="p" onclick="newMeso()">+ Mesociclo</button><button onclick="newWeek()">+ Semana</button></div>';
+  let h=(SE?'':'<div class="card b m">Entra en <b>Cuenta</b> para guardar tus datos en la nube.</div>')+'<h1>Mis entrenos</h1><div class="row"><button class="p" onclick="newMeso()">+ Mesociclo</button><button onclick="newWeek()">+ Semana</button></div>';
   if(!S.mesos.length)h+='<div class="card m">Empieza creando un mesociclo y, dentro, tu primera semana.</div>';
   S.mesos.slice().reverse().forEach(m=>{
     const ws=S.weeks.filter(w=>w.meso==m.id);
@@ -137,11 +160,12 @@ function drawChart(){
   p.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.b)}" r="4" fill="#e8c547"/><text x="${X(i)}" y="${Y(x.b)-9}" fill="#eceae4" font-size="10" text-anchor="middle">${x.b.toFixed(0)}</text>`).join('');
 }
 /* ---------- COPIA DE SEGURIDAD ---------- */
-function ajustes(){return `<h1>Copia de seguridad</h1><div class="card"><p>Tus datos están en este móvil. Guarda una copia de vez en cuando (por ejemplo, en Google Drive).</p>
+function ajustes(){return cuenta()+`<h1>Copia de seguridad</h1><div class="card"><p>Tus datos están en este móvil. Guarda una copia de vez en cuando (por ejemplo, en Google Drive).</p>
 <div class="row"><button class="p" onclick="exp()">Descargar copia</button></div>
 <div class="row"><input type="file" accept=".json" onchange="imp(this.files[0])"></div><small>Al restaurar se reemplazan los datos actuales.</small></div>`}
 function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='entrenos-'+new Date().toISOString().slice(0,10)+'.json';a.click()}
 function imp(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.weeks||!d.mesos)throw 0;S=d;save();alert('Copia restaurada');go('home')}catch(e){alert('El archivo no es una copia válida')}};r.readAsText(f)}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
-render();
+render();if(SE)pull();
+document.addEventListener('visibilitychange',()=>{if(!SE)return;if(document.hidden){if(localStorage.getItem('dirty'))push()}else pull()});
 </script></body></html>
