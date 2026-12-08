@@ -91,7 +91,7 @@ function newWeek(){
   const n=prompt('Nombre de la semana',`Semana ${S.weeks.filter(w=>w.meso==m.id).length+1}`);if(!n)return;
   let w={id:uid(),meso:m.id,name:n,days:[1,2,3,4].map(i=>({name:'Día '+i,ex:[]}))};
   if(prev&&confirm('¿Copiar la estructura de "'+prev.name+'" (sin los registros)?'))
-    w.days=prev.days.map(d=>({name:d.name,ex:d.ex.map(e=>({id:uid(),name:e.name,type:e.type,groups:e.groups.map(g=>({...g})),log:[],videos:[],note:''}))}));
+    w.days=prev.days.map(d=>({name:d.name,ex:d.ex.map(e=>({id:uid(),name:e.name,type:e.type,groups:e.groups.map(g=>({...g})),log:[],videos:[],note:'',pw:e.type=='a'?SETS(e).map((t,j)=>{const l=e.log[j];return isDone(l)&&l.w!==''&&l.w!=null?l.w:((e.pw||[])[j]??'')}):[]}))}));
   S.weeks.push(w);save();go('edit',{w:w.id});
 }
 /* ---------- SEMANA ---------- */
@@ -139,7 +139,7 @@ function day(){
   (d.ex.length?'':'<div class="card m">Este día no tiene ejercicios. Añádelos en "Editar plan".</div>')+
   d.ex.map((e,x)=>{const b=e.type=='b';return `<div class="card ${b?'b':''}"><h2>${esc(e.name)||'(sin nombre)'}</h2><small>${summ(e)}</small>
   <div class="hd" style="margin-top:6px"><span>Kg</span><span>Reps</span><span>RPE</span></div>
-  ${SETS(e).map((s,j)=>{const l=e.log[j],dn=isDone(l),v=dn?l:{w:b?s.w:'',r:s.r,p:s.p,...D[dk(x,j)]};
+  ${SETS(e).map((s,j)=>{const l=e.log[j],dn=isDone(l),v=dn?l:{w:b?s.w:(e.pw&&e.pw[j]!=null?e.pw[j]:''),r:s.r,p:s.p,...D[dk(x,j)]};
    return `<div class="row"><small style="width:24px">${j+1}</small>
     <input id="w${x}_${j}" class="n ${cls(e,s,v)}" inputmode="decimal" value="${esc(v.w)}" ${dn?'disabled':''} oninput="dr(${x},${j},'w',this.value)">
     <input id="r${x}_${j}" class="n" inputmode="decimal" value="${esc(v.r)}" ${dn?'disabled':''} oninput="dr(${x},${j},'r',this.value)">
