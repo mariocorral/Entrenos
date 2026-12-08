@@ -22,8 +22,9 @@ nav button{flex:1;background:none;border:0;padding:14px 0;color:var(--m)}nav but
 .pl input{flex:1;min-width:0;width:auto;padding:8px 2px;text-align:center}.pl button{width:34px;padding:9px 0;flex:none}.hd2 span{flex:1;text-align:center;font-size:.75rem;color:var(--m)}
 input:disabled{opacity:.65}button.ck{color:var(--m)}button.dn{background:var(--a);color:#0f1512;border:0;font-weight:700}
 .btn{display:block;text-align:center;padding:9px 10px;border:1px solid #34443b;border-radius:8px;background:var(--s2);cursor:pointer}.bar{height:8px;background:var(--s2);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--a)}
+nav button{font-size:.85rem}input[type=date]{color-scheme:dark}
 </style></head><body><div id="app"></div>
-<nav><button id="n1" onclick="go('home')">Plan</button><button id="n2" onclick="go('stats')">Estadísticas</button><button id="n3" onclick="go('ajustes')">Cuenta</button></nav>
+<nav><button id="n1" onclick="go('home')">Plan</button><button id="n4" onclick="go('galeria')">Galería</button><button id="n2" onclick="go('stats')">Estadísticas</button><button id="n3" onclick="go('ajustes')">Cuenta</button></nav>
 <script>
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -65,9 +66,9 @@ const names=()=>[...new Set(S.weeks.flatMap(w=>w.days.flatMap(d=>d.ex.map(e=>e.n
 const e1=(w,r)=>w&&r?w*(1+r/30):0;
 
 function render(){
-  ['n1','n2','n3'].forEach(i=>document.getElementById(i).className='');
-  const k={home:'n1',week:'n1',day:'n1',edit:'n1',stats:'n2',ajustes:'n3'}[V.v];document.getElementById(k).className='on';
-  document.getElementById('app').innerHTML=({home,week,day,edit,stats,ajustes})[V.v]();
+  ['n1','n2','n3','n4'].forEach(i=>document.getElementById(i).className='');
+  const k={home:'n1',week:'n1',day:'n1',edit:'n1',nueva:'n1',galeria:'n4',stats:'n2',ajustes:'n3'}[V.v];document.getElementById(k).className='on';
+  document.getElementById('app').innerHTML=({home,week,day,edit,nueva,galeria,stats,ajustes})[V.v]();
   if(V.v==='stats')drawChart();
 }
 /* ---------- INICIO ---------- */
@@ -76,7 +77,7 @@ function home(){
   if(!S.mesos.length)h+='<div class="card m">Empieza creando un mesociclo y, dentro, tu primera semana.</div>';
   S.mesos.slice().reverse().forEach(m=>{
     const ws=S.weeks.filter(w=>w.meso==m.id);
-    h+=`<div class="card"><h2>${esc(m.name)}</h2>`+(ws.length?'':'<small>Sin semanas todavía</small>')+
+    h+=`<div class="card"><div class="row"><h2 class="f" style="margin:0">${esc(m.name)}</h2><button class="g" onclick="delMeso('${m.id}')">Borrar</button></div>`+(ws.length?'':'<small>Sin semanas todavía</small>')+
     ws.map(w=>{const t=w.days.reduce((a,d)=>a+d.ex.reduce((b,e)=>b+SETS(e).length,0),0),
       f=w.days.reduce((a,d)=>a+d.ex.reduce((b,e)=>b+e.log.filter(l=>isDone(l)).length,0),0);
       return `<div class="row"><button class="f" onclick="go('week',{w:'${w.id}'})">${esc(w.name)} <small>· ${f}/${t} series</small></button></div>`}).join('')+'</div>';
@@ -84,23 +85,13 @@ function home(){
   return h;
 }
 function newMeso(){const n=prompt('Nombre del mesociclo (ej. Acumulación)');if(!n)return;S.mesos.push({id:uid(),name:n});save();render()}
-function newWeek(){
-  if(!S.mesos.length)return alert('Crea primero un mesociclo');
-  const m=S.mesos[S.mesos.length-1];
-  const prev=S.weeks.filter(w=>w.meso==m.id).slice(-1)[0]||S.weeks.slice(-1)[0];
-  const n=prompt('Nombre de la semana',`Semana ${S.weeks.filter(w=>w.meso==m.id).length+1}`);if(!n)return;
-  let w={id:uid(),meso:m.id,name:n,days:[1,2,3,4].map(i=>({name:'Día '+i,ex:[]}))};
-  if(prev&&confirm('¿Copiar la estructura de "'+prev.name+'" (sin los registros)?'))
-    w.days=prev.days.map(d=>({name:d.name,ex:d.ex.map(e=>({id:uid(),name:e.name,type:e.type,groups:e.groups.map(g=>({...g})),log:[],videos:[],note:'',pw:e.type=='a'?SETS(e).map((t,j)=>{const l=e.log[j];return isDone(l)&&l.w!==''&&l.w!=null?l.w:((e.pw||[])[j]??'')}):[]}))}));
-  S.weeks.push(w);save();go('edit',{w:w.id});
-}
 /* ---------- SEMANA ---------- */
 function week(){
   const w=W(V.w);
   return `<div class="row"><button class="g" onclick="go('home')">‹ Atrás</button></div><h1>${esc(w.name)}</h1>
   <div class="row"><button onclick="go('edit',{w:'${w.id}'})">Editar plan</button><button class="g" onclick="delWeek('${w.id}')">Borrar semana</button></div>`+
   w.days.map((d,i)=>{const bs=d.ex.filter(e=>e.type=='b'),ac=d.ex.filter(e=>e.type=='a');
-    return `<div class="card b" onclick="go('day',{w:'${w.id}',d:${i}})"><h2>${esc(d.name)}</h2>
+    return `<div class="card b" onclick="go('day',{w:'${w.id}',d:${i}})"><h2>${esc(d.name)}${d.date?` <small class="m">· ${fmtD(d.date)}</small>`:''}</h2>
     ${bs.map(e=>`<div><b>${esc(e.name)}</b> <small>${summ(e)}</small></div>`).join('')}
     ${ac.length?`<small>${ac.map(e=>esc(e.name)).join(', ')}</small>`:''}${d.ex.length?'':'<small>Vacío: añade ejercicios en "Editar plan"</small>'}</div>`}).join('');
 }
@@ -135,9 +126,9 @@ function setG(w,i,x,j,k,v){let n=num(v);if(k=='n')n=Math.max(1,Math.round(n)||1)
 let D={};const dk=(x,j)=>V.w+V.d+'_'+x+'_'+j;
 function day(){
   const w=W(V.w),d=w.days[V.d];
-  return `<div class="row"><button class="g" onclick="go('week',{w:'${w.id}'})">‹ ${esc(w.name)}</button></div><h1>${esc(d.name)}</h1>`+
+  return `<div class="row"><button class="g" onclick="go('week',{w:'${w.id}'})">‹ ${esc(w.name)}</button></div><h1>${esc(d.name)}</h1><div class="row"><small class="m">Fecha de la sesión</small><input type="date" value="${esc(d.date)}" style="width:auto" onchange="W(V.w).days[V.d].date=this.value;save()"></div>`+
   (d.ex.length?'':'<div class="card m">Este día no tiene ejercicios. Añádelos en "Editar plan".</div>')+
-  d.ex.map((e,x)=>{const b=e.type=='b';return `<div class="card ${b?'b':''}"><h2>${esc(e.name)||'(sin nombre)'}</h2><small>${summ(e)}</small>
+  d.ex.map((e,x)=>{const b=e.type=='b';return `<div class="card ${b?'b':''}"><h2>${esc(e.name)||'(sin nombre)'}</h2><small>${summ(e)}</small>${prevLine(w,V.d,e)}
   <div class="hd" style="margin-top:6px"><span>Kg</span><span>Reps</span><span>RPE</span></div>
   ${SETS(e).map((s,j)=>{const l=e.log[j],dn=isDone(l),v=dn?l:{w:b?s.w:(e.pw&&e.pw[j]!=null?e.pw[j]:''),r:s.r,p:s.p,...D[dk(x,j)]};
    return `<div class="row"><small style="width:24px">${j+1}</small>
@@ -156,7 +147,7 @@ function dr(x,j,k,v){const key=dk(x,j);D[key]=D[key]||{};D[key][k]=num(v);
 function reg(x,j,quiet){const e=CE(x),g=c=>num(document.getElementById(c+x+'_'+j).value),l={w:g('w'),r:g('r'),p:g('p')};
   if(l.r===''){if(!quiet)alert('Indica las repeticiones');return}
   if(e.type=='b'&&l.w===''){if(!quiet)alert('Indica el peso');return}
-  e.log[j]=l;delete D[dk(x,j)];save();if(!quiet)render()}
+  e.log[j]=l;const dd=W(V.w).days[V.d];if(!dd.date)dd.date=hoy();delete D[dk(x,j)];save();if(!quiet)render()}
 function regAll(x){const e=CE(x);SETS(e).forEach((s,j)=>{if(!isDone(e.log[j]))reg(x,j,true)});render()}
 function undo(x,j){const e=CE(x);D[dk(x,j)]={...e.log[j]};e.log[j]=null;save();render()}
 function setV(x,v){v=v.trim();if(v){CE(x).videos.push(v);save();render()}}
@@ -188,9 +179,10 @@ function pick(x,f){if(f){PEND[dk(x,'v')]=f;render()}}
 function delP(x){delete PEND[dk(x,'v')];render()}
 function delV(x,i){if(confirm('¿Quitar el enlace? (el vídeo no se borra de YouTube)')){CE(x).videos.splice(i,1);save();render()}}
 function showV(x,i){const k=x+'_'+i;V.pl=V.pl===k?null:k;render()}
-function ytTitle(e,w,di){const gi=Math.min((e.videos||[]).length,e.groups.length-1),g=e.groups[gi]||{},st=e.groups.slice(0,gi).reduce((a,z)=>a+(z.n||1),0),l=e.log[st],
-  kg=isDone(l)&&l.w!==''&&l.w!=null?l.w:g.w,m=S.mesos.findIndex(z=>z.id==w.meso)+1,s=S.weeks.filter(z=>z.meso==w.meso).findIndex(z=>z.id==w.id)+1;
-  return [e.name,'M'+m,'S'+s,'D'+(di+1),(g.n||1)+'x'+(g.r===''||g.r==null?'?':g.r)+(kg===''||kg==null?'':'x'+kg)].join(' · ').slice(0,100)}
+function serieTxt(e,gi){const g=e.groups[gi]||{},st=e.groups.slice(0,gi).reduce((a,z)=>a+(z.n||1),0),l=e.log[st],kg=isDone(l)&&l.w!==''&&l.w!=null?l.w:g.w;
+  return(g.n||1)+'x'+(g.r===''||g.r==null?'?':g.r)+(kg===''||kg==null?'':'x'+kg)}
+function ytTitle(e,w,di){const m=S.mesos.findIndex(z=>z.id==w.meso)+1,q=S.weeks.filter(z=>z.meso==w.meso).findIndex(z=>z.id==w.id)+1;
+  return[e.name,'M'+m,'S'+q,'D'+(di+1),serieTxt(e,Math.min((e.videos||[]).length,e.groups.length-1))].join(' · ').slice(0,100)}
 function subir(x){const k=dk(x,'v'),f=PEND[k];if(!f||UP)return;
   if(!navigator.onLine)return alert('Sin conexión a internet');
   const e=CE(x),w=W(V.w),d=w.days[V.d],wid=w.id,di=V.d,eid=e.id,title=ytTitle(e,w,di);
@@ -210,6 +202,48 @@ function vid(e,x){const k=dk(x,'v'),f=PEND[k],vs=e.videos||[];
   else slot=`<div class="row"><label class="btn f">📹 ${vs.length?'Añadir otro vídeo':'Elegir vídeo de la galería'}<input type="file" accept="video/*" hidden onchange="pick(${x},this.files[0])"></label></div>`+
     (vs.length?'':`<div class="row"><input class="f" placeholder="…o pega un enlace de YouTube" onchange="setV(${x},this.value)"></div>`);
   return lista+slot}
+/* ---------- FECHAS, SEMANA ANTERIOR, GALERÍA, NUEVA SEMANA ---------- */
+const hoy=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const fmtD=s=>s?s.split('-').reverse().join('/'):'';
+const mesoName=id=>(S.mesos.find(m=>m.id==id)||{}).name||'';
+function prevEx(w,di,e){const wi=S.weeks.findIndex(z=>z.id==w.id);
+  for(let k=wi-1;k>=0;k--){const pw=S.weeks[k];
+    for(const d of [pw.days[di],...pw.days.filter((_,i)=>i!=di)].filter(Boolean)){const p=d.ex.find(z=>z.name==e.name&&z.log.some(isDone));if(p)return{e:p,w:pw,d}}}
+  return null}
+function prevLine(w,di,e){if(!e.name)return'';const p=prevEx(w,di,e);if(!p)return'';
+  const g=[];p.e.log.forEach(l=>{if(!isDone(l))return;const k=JSON.stringify([l.w,l.r,l.p]),z=g[g.length-1];z&&z.k==k?z.n++:g.push({k,n:1,l})});
+  return `<div><small class="m">Anterior (${esc(p.w.name)}${p.d.date?' · '+fmtD(p.d.date):''}): ${g.map(({n,l})=>`${n}×${l.r}${l.p!==''&&l.p!=null?' @'+l.p:''}${l.w!==''&&l.w!=null?' · '+l.w+'kg':''}`).join(' + ')}</small></div>`}
+let GX='';
+function galeria(){
+  const ns=[...new Set(S.weeks.flatMap(w=>w.days.flatMap(d=>d.ex.filter(e=>(e.videos||[]).length).map(e=>e.name))))];
+  if(!ns.length)return'<h1>Galería</h1><div class="card m">Aún no hay vídeos. Los que subas a un ejercicio aparecerán aquí, agrupados por ejercicio.</div>';
+  if(!ns.includes(GX))GX=ns[0];
+  const it=[];S.weeks.slice().reverse().forEach(w=>w.days.forEach((d,di)=>d.ex.forEach(e=>{if(e.name==GX)(e.videos||[]).forEach((u,i)=>it.push({w,d,e,u,i,k:w.id+'_'+di+'_'+e.id+'_'+i}))})));
+  return `<h1>Galería</h1><select onchange="GX=this.value;render()" style="width:100%">${ns.map(n=>`<option ${n==GX?'selected':''}>${esc(n)}</option>`).join('')}</select><small class="m">${it.length} vídeo(s) · lo más reciente primero</small>`+
+  it.map(({w,d,e,u,i,k})=>{const on=V.pl===k,id=ytId(u);
+    return `<div class="card b"><b>${esc(mesoName(w.meso))} · ${esc(w.name)} · ${esc(d.name)}</b><div><small class="m">Vídeo ${i+1} · ${serieTxt(e,Math.min(i,e.groups.length-1))}${d.date?' · '+fmtD(d.date):''}</small></div>
+    <div class="row"><button class="f" onclick="window.open('${esc(u)}','_blank')">▶ Abrir en YouTube</button><button onclick="V.pl=V.pl==='${k}'?null:'${k}';render()">${on?'Ocultar':'Ver aquí'}</button></div>
+    ${on&&id?`<iframe src="https://www.youtube.com/embed/${id}" style="width:100%;aspect-ratio:16/9;border:0;border-radius:8px" allowfullscreen></iframe>`:''}</div>`}).join('');
+}
+let NW={};
+const srcDef=mid=>{const ws=S.weeks.filter(z=>z.meso==mid);return(ws.length?ws[ws.length-1]:S.weeks[S.weeks.length-1]||{}).id||''};
+const semName=mid=>'Semana '+(S.weeks.filter(z=>z.meso==mid).length+1);
+function newWeek(){if(!S.mesos.length)return alert('Crea primero un mesociclo');
+  const m=S.mesos[S.mesos.length-1];NW={meso:m.id,name:semName(m.id),src:srcDef(m.id)};go('nueva')}
+function nwMeso(id){NW={meso:id,name:semName(id),src:srcDef(id)};render()}
+function nueva(){
+  return `<div class="row"><button class="g" onclick="go('home')">‹ Atrás</button></div><h1>Nueva semana</h1><div class="card">
+  <small class="m">Mesociclo</small><div class="row"><select onchange="nwMeso(this.value)" style="width:100%">${S.mesos.map(m=>`<option value="${m.id}" ${m.id==NW.meso?'selected':''}>${esc(m.name)}</option>`).join('')}</select></div>
+  <small class="m">Nombre de la semana</small><div class="row"><input value="${esc(NW.name)}" oninput="NW.name=this.value"></div>
+  <small class="m">Copiar la estructura de</small><div class="row"><select onchange="NW.src=this.value" style="width:100%"><option value="">No copiar (semana vacía)</option>${S.weeks.slice().reverse().map(w=>`<option value="${w.id}" ${w.id==NW.src?'selected':''}>${esc(mesoName(w.meso))} · ${esc(w.name)}</option>`).join('')}</select></div>
+  <div class="row"><button class="p f" onclick="crearSemana()">Crear semana</button></div></div>`;
+}
+function crearSemana(){const n=(NW.name||'').trim();if(!n)return alert('Ponle un nombre a la semana');
+  const p=S.weeks.find(z=>z.id==NW.src),w={id:uid(),meso:NW.meso,name:n,days:p?p.days.map(d=>({name:d.name,ex:d.ex.map(e=>({id:uid(),name:e.name,type:e.type,groups:e.groups.map(g=>({...g})),log:[],videos:[],note:'',pw:e.type=='a'?SETS(e).map((t,j)=>{const l=e.log[j];return isDone(l)&&l.w!==''&&l.w!=null?l.w:((e.pw||[])[j]??'')}):[]}))})):[1,2,3,4].map(i=>({name:'Día '+i,ex:[]}))};
+  S.weeks.push(w);save();go('edit',{w:w.id})}
+function delMeso(id){const m=S.mesos.find(z=>z.id==id),n=S.weeks.filter(z=>z.meso==id).length;
+  if(!confirm(n?`¿Borrar "${m.name}" junto con sus ${n} semana(s) y todos sus registros? Los vídeos de YouTube no se borran, pero se perderán sus enlaces en la app. No se puede deshacer.`:`¿Borrar el mesociclo "${m.name}"?`))return;
+  S.weeks=S.weeks.filter(z=>z.meso!=id);S.mesos=S.mesos.filter(z=>z.id!=id);save();render()}
 /* ---------- ESTADÍSTICAS ---------- */
 function series(name){ // por semana: mejor 1RM estimado, peso máx, volumen
   return S.weeks.map(w=>{let b=0,m=0,v=0;
