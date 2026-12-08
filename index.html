@@ -29,7 +29,7 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S;try{S=JSON.parse(localStorage.getItem('entrenos'))}catch(e){}
 S=S||{mesos:[],weeks:[]};
-function migrate(d){d.weeks.forEach(w=>w.days.forEach(y=>y.ex.forEach(e=>{if(e.groups)return;const g=[];
+function migrate(d){d.weeks.forEach(w=>w.days.forEach(y=>y.ex.forEach(e=>{if(!e.videos){e.videos=e.video?[e.video]:[];delete e.video}if(e.groups)return;const g=[];
   (e.sets||[]).forEach(t=>{const k=JSON.stringify(t),l=g[g.length-1];l&&l.k==k?l.g.n++:g.push({k,g:{n:1,...t}})});
   e.groups=g.map(z=>z.g);if(!e.groups.length)e.groups=[{n:1,r:'',p:'',w:'',t:''}];delete e.sets})))}
 migrate(S);
@@ -91,7 +91,7 @@ function newWeek(){
   const n=prompt('Nombre de la semana',`Semana ${S.weeks.filter(w=>w.meso==m.id).length+1}`);if(!n)return;
   let w={id:uid(),meso:m.id,name:n,days:[1,2,3,4].map(i=>({name:'Día '+i,ex:[]}))};
   if(prev&&confirm('¿Copiar la estructura de "'+prev.name+'" (sin los registros)?'))
-    w.days=prev.days.map(d=>({name:d.name,ex:d.ex.map(e=>({id:uid(),name:e.name,type:e.type,groups:e.groups.map(g=>({...g})),log:[],video:'',note:''}))}));
+    w.days=prev.days.map(d=>({name:d.name,ex:d.ex.map(e=>({id:uid(),name:e.name,type:e.type,groups:e.groups.map(g=>({...g})),log:[],videos:[],note:''}))}));
   S.weeks.push(w);save();go('edit',{w:w.id});
 }
 /* ---------- SEMANA ---------- */
@@ -126,7 +126,7 @@ function edit(){
   `<button class="p" style="width:100%" onclick="go('week',{w:'${w.id}'})">Listo</button>`;
 }
 const G0=()=>({n:1,r:'',p:'',w:'',t:''});
-function addEx(w,i,t){W(w).days[i].ex.push({id:uid(),name:'',type:t,groups:[G0()],log:[],video:'',note:''});save();render()}
+function addEx(w,i,t){W(w).days[i].ex.push({id:uid(),name:'',type:t,groups:[G0()],log:[],videos:[],note:''});save();render()}
 function delEx(w,i,x){if(confirm('¿Quitar ejercicio?')){W(w).days[i].ex.splice(x,1);save();render()}}
 function addGrp(w,i,x){const e=EX(w,i,x);e.groups.push({...(e.groups[e.groups.length-1]||G0()),n:1});save();render()}
 function delGrp(w,i,x,j){const e=EX(w,i,x);if(e.groups.length>1){const st=e.groups.slice(0,j).reduce((a,g)=>a+(g.n||1),0);e.log.splice(st,e.groups[j].n||1);e.groups.splice(j,1);save();render()}}
@@ -159,7 +159,7 @@ function reg(x,j,quiet){const e=CE(x),g=c=>num(document.getElementById(c+x+'_'+j
   e.log[j]=l;delete D[dk(x,j)];save();if(!quiet)render()}
 function regAll(x){const e=CE(x);SETS(e).forEach((s,j)=>{if(!isDone(e.log[j]))reg(x,j,true)});render()}
 function undo(x,j){const e=CE(x);D[dk(x,j)]={...e.log[j]};e.log[j]=null;save();render()}
-function setV(x,v){CE(x).video=v.trim();save();render()}
+function setV(x,v){v=v.trim();if(v){CE(x).videos.push(v);save();render()}}
 /* ---------- VÍDEOS (YouTube) ---------- */
 const YT_CID='149814237772-ld425g74q7q0uitcs3unnqvggcskkiro.apps.googleusercontent.com';
 let ytTok=null,ytExp=0,PEND={},UP=null,WL=null;
@@ -171,7 +171,7 @@ function ytAuth(){return new Promise((ok,ko)=>{
   google.accounts.oauth2.initTokenClient({client_id:YT_CID,scope:'https://www.googleapis.com/auth/youtube.upload',
     callback:r=>{if(r.error)return ko(new Error(r.error_description||r.error));ytTok=r.access_token;ytExp=Date.now()+r.expires_in*1000;ok(ytTok)},
     error_callback:()=>ko(new Error('Inicio de sesión cancelado'))}).requestAccessToken({prompt:''})})}
-const errMsg=r=>{try{return JSON.parse(r.responseText).error.message}catch(e){return 'error '+r.status}};
+const errMsg=r=>{try{const j=JSON.parse(r.responseText).error,rs=j.errors&&j.errors[0]&&j.errors[0].reason;return j.message+' ['+r.status+(rs?', '+rs:'')+']'}catch(e){return 'error '+r.status}};
 function ytUpload(tok,file,title,prog){return new Promise((ok,ko)=>{
   const meta={snippet:{title:title.slice(0,100),description:'Registro de entrenamiento',categoryId:'17'},status:{privacyStatus:'unlisted',selfDeclaredMadeForKids:false}},ty=file.type||'video/*';
   const a=new XMLHttpRequest();a.open('POST','https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status');
@@ -186,24 +186,30 @@ function ytUpload(tok,file,title,prog){return new Promise((ok,ko)=>{
 function setUP(p){if(!UP)return;UP.p=p;const b=document.getElementById('bar'),t=document.getElementById('ust');if(b)b.style.width=p+'%';if(t)t.textContent='Subiendo… '+p+' %'}
 function pick(x,f){if(f){PEND[dk(x,'v')]=f;render()}}
 function delP(x){delete PEND[dk(x,'v')];render()}
-function delV(x){if(confirm('¿Quitar el enlace? (el vídeo no se borra de YouTube)')){CE(x).video='';save();render()}}
-function showV(x){V.pl=V.pl===x?null:x;render()}
+function delV(x,i){if(confirm('¿Quitar el enlace? (el vídeo no se borra de YouTube)')){CE(x).videos.splice(i,1);save();render()}}
+function showV(x,i){const k=x+'_'+i;V.pl=V.pl===k?null:k;render()}
+function ytTitle(e,w,di){const gi=Math.min((e.videos||[]).length,e.groups.length-1),g=e.groups[gi]||{},st=e.groups.slice(0,gi).reduce((a,z)=>a+(z.n||1),0),l=e.log[st],
+  kg=isDone(l)&&l.w!==''&&l.w!=null?l.w:g.w,m=S.mesos.findIndex(z=>z.id==w.meso)+1,s=S.weeks.filter(z=>z.meso==w.meso).findIndex(z=>z.id==w.id)+1;
+  return [e.name,'M'+m,'S'+s,'D'+(di+1),(g.n||1)+'x'+(g.r===''||g.r==null?'?':g.r)+(kg===''||kg==null?'':'x'+kg)].join(' · ').slice(0,100)}
 function subir(x){const k=dk(x,'v'),f=PEND[k];if(!f||UP)return;
   if(!navigator.onLine)return alert('Sin conexión a internet');
-  const e=CE(x),w=W(V.w),d=w.days[V.d],wid=w.id,di=V.d,eid=e.id,title=`${e.name} · ${w.name} · ${d.name}`;
+  const e=CE(x),w=W(V.w),d=w.days[V.d],wid=w.id,di=V.d,eid=e.id,title=ytTitle(e,w,di);
   UP={k,p:0};wl(true);render();
   ytAuth().then(t=>ytUpload(t,f,title,setUP)).then(id=>{
     const ee=W(wid)&&W(wid).days[di]&&W(wid).days[di].ex.find(z=>z.id==eid);
-    if(ee){ee.video='https://youtu.be/'+id;save()}
+    if(ee){(ee.videos=ee.videos||[]).push('https://youtu.be/'+id);save()}
     delete PEND[k];UP=null;wl(false);render();alert('Vídeo subido ✓ YouTube puede tardar unos minutos en procesarlo.')
-  }).catch(err=>{UP=null;wl(false);render();alert('No se pudo subir: '+err.message)})}
-function vid(e,x){const k=dk(x,'v'),f=PEND[k],id=ytId(e.video);
-  if(e.video)return `<div class="row"><button class="f" onclick="window.open('${esc(e.video)}','_blank')">▶ Abrir en YouTube</button><button onclick="showV(${x})">${V.pl===x?'Ocultar':'Ver aquí'}</button><button class="g" onclick="delV(${x})">✕</button></div>`+
-    (V.pl===x&&id?`<iframe src="https://www.youtube.com/embed/${id}" style="width:100%;aspect-ratio:16/9;border:0;border-radius:8px" allowfullscreen></iframe>`:'');
-  if(UP&&UP.k==k)return `<div class="row"><div class="f"><div class="bar"><i id="bar" style="width:${UP.p}%"></i></div><small id="ust">${UP.p?'Subiendo… '+UP.p+' %':'Conectando con Google…'}</small></div></div><small>No cierres la app hasta que termine.</small>`;
-  if(f)return `<div class="row"><span class="f">${esc(f.name)} · ${(f.size/1048576).toFixed(0)} MB</span><button class="p" onclick="subir(${x})">Subir a YouTube</button><button class="g" onclick="delP(${x})">✕</button></div>`;
-  return `<div class="row"><label class="btn f">📹 Elegir vídeo de la galería<input type="file" accept="video/*" hidden onchange="pick(${x},this.files[0])"></label></div>
-  <div class="row"><input class="f" placeholder="…o pega un enlace de YouTube" onchange="setV(${x},this.value)"></div>`}
+  }).catch(err=>{ytTok=null;UP=null;wl(false);render();alert('No se pudo subir: '+err.message)})}
+function vid(e,x){const k=dk(x,'v'),f=PEND[k],vs=e.videos||[];
+  const lista=vs.map((u,i)=>{const id=ytId(u),on=V.pl===x+'_'+i;
+    return `<div class="row"><button class="f" onclick="window.open('${esc(u)}','_blank')">▶ Vídeo ${i+1}</button><button onclick="showV(${x},${i})">${on?'Ocultar':'Ver aquí'}</button><button class="g" onclick="delV(${x},${i})">✕</button></div>`+
+    (on&&id?`<iframe src="https://www.youtube.com/embed/${id}" style="width:100%;aspect-ratio:16/9;border:0;border-radius:8px" allowfullscreen></iframe>`:'')}).join('');
+  let slot;
+  if(UP&&UP.k==k)slot=`<div class="row"><div class="f"><div class="bar"><i id="bar" style="width:${UP.p}%"></i></div><small id="ust">${UP.p?'Subiendo… '+UP.p+' %':'Conectando con Google…'}</small></div></div><small>No cierres la app hasta que termine.</small>`;
+  else if(f)slot=`<div class="row"><span class="f">${esc(f.name)} · ${(f.size/1048576).toFixed(0)} MB</span><button class="p" onclick="subir(${x})">Subir a YouTube</button><button class="g" onclick="delP(${x})">✕</button></div>`;
+  else slot=`<div class="row"><label class="btn f">📹 ${vs.length?'Añadir otro vídeo':'Elegir vídeo de la galería'}<input type="file" accept="video/*" hidden onchange="pick(${x},this.files[0])"></label></div>`+
+    (vs.length?'':`<div class="row"><input class="f" placeholder="…o pega un enlace de YouTube" onchange="setV(${x},this.value)"></div>`);
+  return lista+slot}
 /* ---------- ESTADÍSTICAS ---------- */
 function series(name){ // por semana: mejor 1RM estimado, peso máx, volumen
   return S.weeks.map(w=>{let b=0,m=0,v=0;
