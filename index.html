@@ -60,7 +60,10 @@ function cuenta(){return SE?`<h1>Cuenta</h1><div class="card"><p>Sesión iniciad
 
 const W=id=>S.weeks.find(w=>w.id==id);
 let V={v:'home'};
-function go(v,p={}){V={v,...p};render();scrollTo(0,0)}
+function go(v,p={}){V={v,...p};const st=JSON.stringify(V)==JSON.stringify(history.state)?'replaceState':'pushState';history[st](V,'');render();scrollTo(0,0)}
+function restore(st){V=st&&st.v?{...st}:{v:'home'};
+  if((V.w&&!W(V.w))||(V.v=='day'&&!W(V.w).days[V.d])||(V.v=='nueva'&&!NW.meso))V={v:'home'}}
+addEventListener('popstate',e=>{restore(e.state);render();scrollTo(0,0)});
 const num=x=>x===''||x==null?'':Number(String(x).replace(',','.'));
 const names=()=>[...new Set(S.weeks.flatMap(w=>w.days.flatMap(d=>d.ex.map(e=>e.name))).filter(Boolean))];
 const e1=(w,r)=>w&&r?w*(1+r/30):0;
@@ -283,6 +286,7 @@ function ajustes(){return cuenta()+`<h1>Copia de seguridad</h1><div class="card"
 function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='entrenos-'+new Date().toISOString().slice(0,10)+'.json';a.click()}
 function imp(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.weeks||!d.mesos)throw 0;migrate(d);S=d;save();alert('Copia restaurada');go('home')}catch(e){alert('El archivo no es una copia válida')}};r.readAsText(f)}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+if(history.state&&history.state.v)restore(history.state);else history.replaceState(V,'');
 render();if(SE)pull();
 document.addEventListener('visibilitychange',()=>{if(!SE)return;if(document.hidden){if(localStorage.getItem('dirty'))push()}else pull()});
 </script></body></html>
