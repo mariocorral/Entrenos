@@ -171,7 +171,7 @@ async function wl(on){try{if(on)WL=await navigator.wakeLock.request('screen');el
 function ytAuth(){return new Promise((ok,ko)=>{
   if(ytTok&&Date.now()<ytExp-60000)return ok(ytTok);
   if(!window.google||!google.accounts)return ko(new Error('No se pudo cargar el inicio de sesión de Google. ¿Tienes conexión?'));
-  google.accounts.oauth2.initTokenClient({client_id:YT_CID,scope:'https://www.googleapis.com/auth/youtube.upload',
+  google.accounts.oauth2.initTokenClient({client_id:YT_CID,include_granted_scopes:false,scope:'https://www.googleapis.com/auth/youtube.upload',
     callback:r=>{if(r.error)return ko(new Error(r.error_description||r.error));ytTok=r.access_token;ytExp=Date.now()+r.expires_in*1000;ok(ytTok)},
     error_callback:()=>ko(new Error('Inicio de sesión cancelado'))}).requestAccessToken({prompt:''})})}
 const errMsg=r=>{try{const j=JSON.parse(r.responseText).error,rs=j.errors&&j.errors[0]&&j.errors[0].reason;return j.message+' ['+r.status+(rs?', '+rs:'')+']'}catch(e){return 'error '+r.status}};
@@ -291,7 +291,7 @@ function setDr(m){DRS=m;const e=document.getElementById('dr');if(e)e.textContent
 function drAuth(){return new Promise((ok,ko)=>{
   if(drTok&&Date.now()<drExp-60000)return ok(drTok);
   if(!window.google||!google.accounts)return ko(new Error('No se pudo cargar el inicio de sesión de Google. ¿Tienes conexión?'));
-  google.accounts.oauth2.initTokenClient({client_id:YT_CID,scope:'https://www.googleapis.com/auth/drive.file',
+  google.accounts.oauth2.initTokenClient({client_id:YT_CID,include_granted_scopes:false,scope:'https://www.googleapis.com/auth/drive.file',
     callback:r=>{if(r.error)return ko(new Error(r.error_description||r.error));drTok=r.access_token;drExp=Date.now()+r.expires_in*1000;ok(drTok)},
     error_callback:()=>ko(new Error('Inicio de sesión cancelado'))}).requestAccessToken({prompt:''})})}
 async function drApi(t,url,o){const r=await fetch(url,{...o,headers:{Authorization:'Bearer '+t,...(o&&o.headers)}});
