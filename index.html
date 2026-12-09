@@ -2,29 +2,33 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1512">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('tema')||'dark'}catch(e){}</script>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
 <title>Mis entrenos</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
-:root{--bg:#0f1512;--s:#18211c;--s2:#222e27;--t:#e6efe8;--m:#8fa396;--a:#6fd08c;--ok:#6fd08c;--no:#ef7b6b}
+:root{--bg:#0f1512;--s:#18211c;--s2:#222e27;--t:#e6efe8;--m:#8fa396;--a:#6fd08c;--ok:#6fd08c;--no:#ef7b6b;--wn:#e0a53a;--bd:#34443b;--on-a:#0f1512;color-scheme:dark}
+[data-theme=light]{--bg:#f2f6f3;--s:#ffffff;--s2:#e8efea;--t:#15211a;--m:#5c7064;--a:#1e9a53;--ok:#1e9a53;--no:#cf4a3b;--wn:#c98a12;--bd:#c9d6ce;--on-a:#ffffff;color-scheme:light}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.4 system-ui,sans-serif;padding:0 14px calc(80px + env(safe-area-inset-bottom));padding-top:env(safe-area-inset-top)}
 h1{font-size:1.5rem;margin:18px 0 10px}h2{font-size:1.1rem;margin:0 0 6px}small,.m{color:var(--m)}
 .card{background:var(--s);border-radius:10px;padding:12px;margin:10px 0}
-button,select,input{font:inherit;color:var(--t);background:var(--s2);border:1px solid #34443b;border-radius:8px;padding:9px 10px}
-button{cursor:pointer}button.p{background:var(--a);color:#0f1512;border:0;font-weight:700}button.g{background:none;border:0;color:var(--m)}
+button,select,input{font:inherit;color:var(--t);background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:9px 10px}
+button{cursor:pointer}button.p{background:var(--a);color:var(--on-a);border:0;font-weight:700}button.g{background:none;border:0;color:var(--m)}
 input{width:100%}input.n{width:64px;text-align:center;padding:8px 4px}
 .row{display:flex;gap:6px;align-items:center;margin:5px 0;flex-wrap:wrap}.row>.f{flex:1;min-width:120px}
 .ok{border-color:var(--ok)!important;color:var(--ok)}.no{border-color:var(--no)!important;color:var(--no)}
 .b{border-left:4px solid var(--a)}.tag{font-size:.8rem;color:var(--a)}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--s);display:flex;padding-bottom:env(safe-area-inset-bottom);border-top:1px solid #34443b}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--s);display:flex;padding-bottom:env(safe-area-inset-bottom);border-top:1px solid var(--bd)}
 nav button{flex:1;background:none;border:0;padding:14px 0;color:var(--m)}nav button.on{color:var(--a);font-weight:700}
 .lbl{width:70px;font-size:.8rem;color:var(--m)}.hd{display:flex;gap:6px;font-size:.75rem;color:var(--m);margin-left:30px}.hd span{width:64px;text-align:center}
 .pl input{flex:1;min-width:0;width:auto;padding:8px 2px;text-align:center}.pl button{width:34px;padding:9px 0;flex:none}.hd2 span{flex:1;text-align:center;font-size:.75rem;color:var(--m)}
-input:disabled{opacity:.65}button.ck{color:var(--m)}button.dn{background:var(--a);color:#0f1512;border:0;font-weight:700}
-.btn{display:block;text-align:center;padding:9px 10px;border:1px solid #34443b;border-radius:8px;background:var(--s2);cursor:pointer}.bar{height:8px;background:var(--s2);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--a)}
-nav button{font-size:.85rem}input[type=date]{color-scheme:dark}
+input:disabled{opacity:.65}button.ck{color:var(--m)}button.dn{background:var(--a);color:var(--on-a);border:0;font-weight:700}
+.btn{display:block;text-align:center;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--s2);cursor:pointer}.bar{height:8px;background:var(--s2);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--a)}
+nav button{font-size:.85rem}#app{position:relative}.ic{position:absolute;right:0;top:16px;width:42px;height:42px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.st-ni{border-right:4px solid var(--m)}.st-pa{border-right:4px solid var(--wn)}.st-ok{border-right:4px solid var(--ok)}
+nav button svg{display:block;margin:0 auto}
 </style></head><body><div id="app"></div>
-<nav><button id="n1" onclick="go('home')">Plan</button><button id="n4" onclick="go('galeria')">Galería</button><button id="n2" onclick="go('stats')">Estadísticas</button><button id="n3" onclick="go('ajustes')">Cuenta</button></nav>
+<nav><button id="n1" onclick="go('home')" aria-label="Plan" title="Plan"><svg viewBox="0.2 0.3 0.6 0.4" width="30" height="20" fill="currentColor"><rect x=".2" y=".46" width=".6" height=".08"/><rect x=".2" y=".3" width=".08" height=".4"/><rect x=".72" y=".3" width=".08" height=".4"/><rect x=".3" y=".36" width=".06" height=".28"/><rect x=".64" y=".36" width=".06" height=".28"/></svg></button><button id="n4" onclick="go('galeria')" aria-label="Galería" title="Galería"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.3v5.4l4.6-2.7z" fill="currentColor"/></svg></button><button id="n2" onclick="go('stats')" aria-label="Estadísticas" title="Estadísticas"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 20v-6M12 20V5M19 20v-10"/></svg></button><button id="n3" onclick="go('ajustes')" aria-label="Cuenta" title="Cuenta"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></button></nav>
 <script>
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -136,7 +140,7 @@ function day(){
   const w=W(V.w),d=w.days[V.d];
   return `<div class="row"><button class="g" onclick="go('week',{w:'${w.id}'})">‹ ${esc(w.name)}</button></div><h1>${esc(d.name)}</h1><div class="row"><small class="m">Fecha de la sesión</small><input type="date" value="${esc(d.date)}" style="width:auto" onchange="W(V.w).days[V.d].date=this.value;save()"></div>`+
   (d.ex.length?'':'<div class="card m">Este día no tiene ejercicios. Añádelos en "Editar plan".</div>')+
-  d.ex.map((e,x)=>{const b=e.type=='b';return `<div class="card ${b?'b':''}"><div onclick="tgX(${x})" style="cursor:pointer"><h2>${esc(e.name)||'(sin nombre)'}</h2><small>${summ(e)}</small></div>${XO[xk(x)]?`${prevLine(w,V.d,e)}
+  d.ex.map((e,x)=>{const b=e.type=='b';return `<div class="card ${b?'b':''} ${stc(e)}"><div onclick="tgX(${x})" style="cursor:pointer"><h2>${esc(e.name)||'(sin nombre)'}</h2><small>${summ(e)}</small></div>${XO[xk(x)]?`${prevLine(w,V.d,e)}
   <div class="hd" style="margin-top:6px"><span>Kg</span><span>Reps</span><span>RPE</span></div>
   ${SETS(e).map((s,j)=>{const l=e.log[j],dn=isDone(l),v=dn?l:{w:b?s.w:(e.pw&&e.pw[j]!=null?e.pw[j]:''),r:s.r,p:s.p,...D[dk(x,j)]};
    return `<div class="row"><small style="width:24px">${j+1}</small>
@@ -161,7 +165,7 @@ function undo(x,j){const e=CE(x);D[dk(x,j)]={...e.log[j]};e.log[j]=null;save();r
 function setV(x,v){v=v.trim();if(v){CE(x).videos.push(v);save();render()}}
 /* ---------- VÍDEOS (YouTube) ---------- */
 const YT_CID='149814237772-ld425g74q7q0uitcs3unnqvggcskkiro.apps.googleusercontent.com';
-let ytTok=null,ytExp=0,PEND={},UP=null,WL=null;
+let ytTok=null,ytExp=0,PEND={},UP=null,UPX=null,WL=null;
 const ytId=u=>{const m=String(u||'').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);return m?m[1]:''};
 async function wl(on){try{if(on)WL=await navigator.wakeLock.request('screen');else if(WL){await WL.release();WL=null}}catch(e){}}
 function ytAuth(){return new Promise((ok,ko)=>{
@@ -173,16 +177,16 @@ function ytAuth(){return new Promise((ok,ko)=>{
 const errMsg=r=>{try{const j=JSON.parse(r.responseText).error,rs=j.errors&&j.errors[0]&&j.errors[0].reason;return j.message+' ['+r.status+(rs?', '+rs:'')+']'}catch(e){return 'error '+r.status}};
 function ytUpload(tok,file,title,prog){return new Promise((ok,ko)=>{
   const meta={snippet:{title:title.slice(0,100),description:'Registro de entrenamiento',categoryId:'17'},status:{privacyStatus:'unlisted',selfDeclaredMadeForKids:false}},ty=file.type||'video/*';
-  const a=new XMLHttpRequest();a.open('POST','https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status');
+  const a=new XMLHttpRequest();UPX=a;a.open('POST','https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status');
   a.setRequestHeader('Authorization','Bearer '+tok);a.setRequestHeader('Content-Type','application/json; charset=UTF-8');
   a.setRequestHeader('X-Upload-Content-Length',file.size);a.setRequestHeader('X-Upload-Content-Type',ty);
   a.onload=()=>{if(a.status!=200)return ko(new Error(errMsg(a)));const loc=a.getResponseHeader('Location');if(!loc)return ko(new Error('Respuesta inesperada de YouTube'));
-    const b=new XMLHttpRequest();b.open('PUT',loc);b.setRequestHeader('Content-Type',ty);
+    const b=new XMLHttpRequest();UPX=b;b.open('PUT',loc);b.setRequestHeader('Content-Type',ty);
     b.upload.onprogress=ev=>{if(ev.lengthComputable)prog(Math.round(ev.loaded/ev.total*100))};
     b.onload=()=>{if(b.status==200||b.status==201){try{ok(JSON.parse(b.responseText).id)}catch(e){ko(new Error('Respuesta inesperada de YouTube'))}}else ko(new Error(errMsg(b)))};
-    b.onerror=()=>ko(new Error('Se cortó la conexión'));b.send(file)};
-  a.onerror=()=>ko(new Error('Error de conexión'));a.send(JSON.stringify(meta))})}
-function setUP(p){if(!UP)return;UP.p=p;const b=document.getElementById('bar'),t=document.getElementById('ust');if(b)b.style.width=p+'%';if(t)t.textContent='Subiendo… '+p+' %'}
+    b.onerror=()=>ko(new Error('Se cortó la conexión'));b.onabort=()=>ko(new Error('cancelada'));b.send(file)};
+  a.onerror=()=>ko(new Error('Error de conexión'));a.onabort=()=>ko(new Error('cancelada'));a.send(JSON.stringify(meta))})}
+function setUP(p){if(!UP)return;UP.p=p;if(p>=100){const c=document.getElementById('ucan');if(c)c.remove()}const b=document.getElementById('bar'),t=document.getElementById('ust');if(b)b.style.width=p+'%';if(t)t.textContent='Subiendo… '+p+' %'}
 function pick(x,f){if(f){PEND[dk(x,'v')]=f;render()}}
 function delP(x){delete PEND[dk(x,'v')];render()}
 function delV(x,i){if(confirm('¿Quitar el enlace? (el vídeo no se borra de YouTube)')){CE(x).videos.splice(i,1);save();render()}}
@@ -193,19 +197,21 @@ function ytTitle(e,w,di){const m=S.mesos.findIndex(z=>z.id==w.meso)+1,q=S.weeks.
   return[e.name,'M'+m,'S'+q,'D'+(di+1),serieTxt(e,Math.min((e.videos||[]).length,e.groups.length-1))].join(' · ').slice(0,100)}
 function subir(x){const k=dk(x,'v'),f=PEND[k];if(!f||UP)return;
   if(!navigator.onLine)return alert('Sin conexión a internet');
-  const e=CE(x),w=W(V.w),d=w.days[V.d],wid=w.id,di=V.d,eid=e.id,title=ytTitle(e,w,di);
-  UP={k,p:0};wl(true);render();
-  ytAuth().then(t=>ytUpload(t,f,title,setUP)).then(id=>{
+  const e=CE(x),w=W(V.w),wid=w.id,di=V.d,eid=e.id,title=ytTitle(e,w,di),my={k,p:0};
+  UP=my;UPX=null;wl(true);render();
+  ytAuth().then(t=>{if(UP!==my||my.cancel)throw new Error('cancelada');return ytUpload(t,f,title,setUP)}).then(id=>{
     const ee=W(wid)&&W(wid).days[di]&&W(wid).days[di].ex.find(z=>z.id==eid);
     if(ee){(ee.videos=ee.videos||[]).push('https://youtu.be/'+id);save()}
-    delete PEND[k];UP=null;wl(false);render();alert('Vídeo subido ✓ YouTube puede tardar unos minutos en procesarlo.')
-  }).catch(err=>{ytTok=null;UP=null;wl(false);render();alert('No se pudo subir: '+err.message)})}
+    delete PEND[k];UP=null;UPX=null;wl(false);render();alert('Vídeo subido ✓ YouTube puede tardar unos minutos en procesarlo.')
+  }).catch(err=>{const c=err.message=='cancelada'||my.cancel;if(!c)ytTok=null;if(UP===my)UP=null;UPX=null;wl(false);render();if(!c)alert('No se pudo subir: '+err.message)})}
+function cancelSubir(){if(!UP||!confirm('¿Cancelar la subida? El vídeo no se subirá a YouTube.'))return;UP.cancel=true;
+  if(UPX)UPX.abort();else{UP=null;wl(false);render()}}
 function vid(e,x){const k=dk(x,'v'),f=PEND[k],vs=e.videos||[];
   const lista=vs.map((u,i)=>{const id=ytId(u),on=V.pl===x+'_'+i;
     return `<div class="row"><button class="f" onclick="window.open('${esc(u)}','_blank')">▶ Vídeo ${i+1}</button><button onclick="showV(${x},${i})">${on?'Ocultar':'Ver aquí'}</button><button class="g" onclick="delV(${x},${i})">✕</button></div>`+
     (on&&id?`<iframe src="https://www.youtube.com/embed/${id}" style="width:100%;aspect-ratio:16/9;border:0;border-radius:8px" allowfullscreen></iframe>`:'')}).join('');
   let slot;
-  if(UP&&UP.k==k)slot=`<div class="row"><div class="f"><div class="bar"><i id="bar" style="width:${UP.p}%"></i></div><small id="ust">${UP.p?'Subiendo… '+UP.p+' %':'Conectando con Google…'}</small></div></div><small>No cierres la app hasta que termine.</small>`;
+  if(UP&&UP.k==k)slot=`<div class="row"><div class="f"><div class="bar"><i id="bar" style="width:${UP.p}%"></i></div><small id="ust">${UP.p?'Subiendo… '+UP.p+' %':'Conectando con Google…'}</small></div>${UP.p<100?'<button class="g" id="ucan" onclick="cancelSubir()">Cancelar</button>':''}</div><small>No cierres la app hasta que termine.</small>`;
   else if(f)slot=`<div class="row"><span class="f">${esc(f.name)} · ${(f.size/1048576).toFixed(0)} MB</span><button class="p" onclick="subir(${x})">Subir a YouTube</button><button class="g" onclick="delP(${x})">✕</button></div>`;
   else slot=`<div class="row"><label class="btn f">📹 ${vs.length?'Añadir otro vídeo':'Elegir vídeo de la galería'}<input type="file" accept="video/*" hidden onchange="pick(${x},this.files[0])"></label></div>`+
     (vs.length?'':`<div class="row"><input class="f" placeholder="…o pega un enlace de YouTube" onchange="setV(${x},this.value)"></div>`);
@@ -303,6 +309,15 @@ function driveBackup(){setDr('Conectando con Google…');
 function copias(){const u=localStorage.getItem('ult_drive');
   return `<h1>Copias automáticas</h1><div class="card"><small class="m">${SE?'Cada día que abres la app se guarda una copia en la nube (se conservan las últimas 30).':'Inicia sesión para activar las copias automáticas diarias.'}</small>${SE?'<div class="row"><button onclick="cargarCopias()">Ver copias y restaurar</button></div><div id="cps"></div>':''}</div>
   <h1>Copia en Google Drive</h1><div class="card"><small class="m" id="dr">${esc(DRS||(u?'Última copia: '+fmtD(u):'Aún no has hecho ninguna copia en Drive'))}</small><div class="row"><button class="p" onclick="driveBackup()">Guardar copia en Drive ahora</button></div><small class="m">Se guarda en la carpeta "Entrenos copias" de tu Drive.</small></div>`}
+/* ---------- ESTADO DE EJERCICIO, TEMA Y CANCELAR SUBIDA ---------- */
+const stc=e=>{const n=SETS(e).length,d=e.log.filter(isDone).length;return d==0?'st-ni':d>=n?'st-ok':'st-pa'};
+function setTema(th){document.documentElement.dataset.theme=th;try{localStorage.setItem('tema',th)}catch(e){}
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=th=='light'?'#f2f6f3':'#0f1512'}
+function toggleTema(){setTema(document.documentElement.dataset.theme=='light'?'dark':'light')}
+const ICO={sol:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+ luna:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'};
+function temaBtn(){const l=document.documentElement.dataset.theme=='light';
+  return `<button class="ic" aria-label="${l?'Modo oscuro':'Modo claro'}" title="${l?'Modo oscuro':'Modo claro'}" onclick="toggleTema();render()">${l?ICO.luna:ICO.sol}</button>`}
 /* ---------- ESTADÍSTICAS ---------- */
 function series(name){ // por semana: mejor 1RM estimado, peso máx, volumen
   return S.weeks.map(w=>{let b=0,m=0,v=0;
@@ -320,15 +335,16 @@ function stats(){
 function drawChart(){
   const p=series(V.ex),s=document.getElementById('ch');if(!s||p.length<1)return;
   const vs=p.map(x=>x.b),lo=Math.min(...vs)*.97,hi=Math.max(...vs)*1.03||1,X=i=>20+(p.length>1?i*(280/(p.length-1)):140),Y=v=>130-(hi==lo?.5:(v-lo)/(hi-lo))*110;
-  s.innerHTML=`<polyline fill="none" stroke="#6fd08c" stroke-width="2.5" points="${p.map((x,i)=>X(i)+','+Y(x.b)).join(' ')}"/>`+
-  p.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.b)}" r="4" fill="#6fd08c"/><text x="${X(i)}" y="${Y(x.b)-9}" fill="#e6efe8" font-size="10" text-anchor="middle">${x.b.toFixed(0)}</text>`).join('');
+  s.innerHTML=`<polyline fill="none" style="stroke:var(--a)" stroke-width="2.5" points="${p.map((x,i)=>X(i)+','+Y(x.b)).join(' ')}"/>`+
+  p.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.b)}" r="4" style="fill:var(--a)"/><text x="${X(i)}" y="${Y(x.b)-9}" style="fill:var(--t)" font-size="10" text-anchor="middle">${x.b.toFixed(0)}</text>`).join('');
 }
 /* ---------- COPIA DE SEGURIDAD ---------- */
-function ajustes(){return cuenta()+copias()+`<h1>Copia de seguridad</h1><div class="card"><p>Tus datos están en este móvil. Guarda una copia de vez en cuando (por ejemplo, en Google Drive).</p>
+function ajustes(){return temaBtn()+cuenta()+copias()+`<h1>Copia de seguridad</h1><div class="card"><p>Tus datos están en este móvil. Guarda una copia de vez en cuando (por ejemplo, en Google Drive).</p>
 <div class="row"><button class="p" onclick="exp()">Descargar copia</button></div>
 <div class="row"><input type="file" accept=".json" onchange="imp(this.files[0])"></div><small>Al restaurar se reemplazan los datos actuales.</small></div>`}
 function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='entrenos-'+new Date().toISOString().slice(0,10)+'.json';a.click()}
 function imp(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.weeks||!d.mesos)throw 0;migrate(d);S=d;save();alert('Copia restaurada');go('home')}catch(e){alert('El archivo no es una copia válida')}};r.readAsText(f)}
+setTema(document.documentElement.dataset.theme||'dark');
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 if(history.state&&history.state.v)restore(history.state);else history.replaceState(V,'');
 render();if(SE)pull();
