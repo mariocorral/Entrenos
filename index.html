@@ -7,8 +7,8 @@
 <title>Mis entrenos</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
-:root{--bg:#0f1512;--s:#18211c;--s2:#222e27;--t:#e6efe8;--m:#8fa396;--a:#6fd08c;--ok:#6fd08c;--no:#ef7b6b;--wn:#e0a53a;--bd:#34443b;--on-a:#0f1512;color-scheme:dark}
-[data-theme=light]{--bg:#f2f6f3;--s:#ffffff;--s2:#e8efea;--t:#15211a;--m:#5c7064;--a:#1e9a53;--ok:#1e9a53;--no:#cf4a3b;--wn:#c98a12;--bd:#c9d6ce;--on-a:#ffffff;color-scheme:light}
+:root{--bg:#0f1512;--s:#18211c;--s2:#222e27;--t:#e6efe8;--m:#8fa396;--a:#6fd08c;--ok:#6fd08c;--no:#ef7b6b;--wn:#e0a53a;--az:#5aa9e6;--vi:#a78bfa;--bd:#34443b;--on-a:#0f1512;color-scheme:dark}
+[data-theme=light]{--bg:#f2f6f3;--s:#ffffff;--s2:#e8efea;--t:#15211a;--m:#5c7064;--a:#1e9a53;--ok:#1e9a53;--no:#cf4a3b;--wn:#c98a12;--az:#2f7fc4;--vi:#7c4dcc;--bd:#c9d6ce;--on-a:#ffffff;color-scheme:light}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.4 system-ui,sans-serif;padding:0 14px calc(80px + env(safe-area-inset-bottom));padding-top:env(safe-area-inset-top)}
 h1{font-size:1.5rem;margin:18px 0 10px}h2{font-size:1.1rem;margin:0 0 6px}small,.m{color:var(--m)}
 .card{background:var(--s);border-radius:10px;padding:12px;margin:10px 0}
@@ -25,7 +25,7 @@ nav button{flex:1;background:none;border:0;padding:14px 0;color:var(--m)}nav but
 input:disabled{opacity:.65}button.ck{color:var(--m)}button.dn{background:var(--a);color:var(--on-a);border:0;font-weight:700}
 .btn{display:block;text-align:center;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--s2);cursor:pointer}.bar{height:8px;background:var(--s2);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--a)}
 nav button{font-size:.85rem}#app{position:relative}.ic{position:absolute;right:0;top:16px;width:42px;height:42px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%}
-.st-ni{border-right:4px solid var(--m)}.st-pa{border-right:4px solid var(--wn)}.st-ok{border-right:4px solid var(--ok)}
+.st-ni{border-right:4px solid var(--m)}.st-pa{border-right:4px solid var(--wn)}.st-ok{border-right:4px solid var(--ok)}.st-az{border-right:4px solid var(--az)}.st-vi{border-right:4px solid var(--vi)}
 nav button svg{display:block;margin:0 auto}
 </style></head><body><div id="app"></div>
 <nav><button id="n1" onclick="go('home')" aria-label="Plan" title="Plan"><svg viewBox="0.2 0.3 0.6 0.4" width="30" height="20" fill="currentColor"><rect x=".2" y=".46" width=".6" height=".08"/><rect x=".2" y=".3" width=".08" height=".4"/><rect x=".72" y=".3" width=".08" height=".4"/><rect x=".3" y=".36" width=".06" height=".28"/><rect x=".64" y=".36" width=".06" height=".28"/></svg></button><button id="n4" onclick="go('galeria')" aria-label="Galería" title="Galería"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.3v5.4l4.6-2.7z" fill="currentColor"/></svg></button><button id="n2" onclick="go('stats')" aria-label="Estadísticas" title="Estadísticas"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 20v-6M12 20V5M19 20v-10"/></svg></button><button id="n3" onclick="go('ajustes')" aria-label="Cuenta" title="Cuenta"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></button></nav>
@@ -310,7 +310,10 @@ function copias(){const u=localStorage.getItem('ult_drive');
   return `<h1>Copias automáticas</h1><div class="card"><small class="m">${SE?'Cada día que abres la app se guarda una copia en la nube (se conservan las últimas 30).':'Inicia sesión para activar las copias automáticas diarias.'}</small>${SE?'<div class="row"><button onclick="cargarCopias()">Ver copias y restaurar</button></div><div id="cps"></div>':''}</div>
   <h1>Copia en Google Drive</h1><div class="card"><small class="m" id="dr">${esc(DRS||(u?'Última copia: '+fmtD(u):'Aún no has hecho ninguna copia en Drive'))}</small><div class="row"><button class="p" onclick="driveBackup()">Guardar copia en Drive ahora</button></div><small class="m">Se guarda en la carpeta "Entrenos copias" de tu Drive.</small></div>`}
 /* ---------- ESTADO DE EJERCICIO, TEMA Y CANCELAR SUBIDA ---------- */
-const stc=e=>{const n=SETS(e).length,d=e.log.filter(isDone).length;return d==0?'st-ni':d>=n?'st-ok':'st-pa'};
+const stc=e=>{const n=SETS(e).length,d=e.log.filter(isDone).length;
+  if(e.type!='b')return d==0?'st-ni':d>=n?'st-ok':'st-pa';
+  const v=(e.videos||[]).length>0;
+  return d==0?(v?'st-vi':'st-ni'):d<n?'st-pa':(v?'st-ok':'st-az')};
 function setTema(th){document.documentElement.dataset.theme=th;try{localStorage.setItem('tema',th)}catch(e){}
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=th=='light'?'#f2f6f3':'#0f1512'}
 function toggleTema(){setTema(document.documentElement.dataset.theme=='light'?'dark':'light')}
