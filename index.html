@@ -199,10 +199,11 @@ function subir(x){const k=dk(x,'v'),f=PEND[k];if(!f||UP)return;
   if(!navigator.onLine)return alert('Sin conexión a internet');
   const e=CE(x),w=W(V.w),wid=w.id,di=V.d,eid=e.id,title=ytTitle(e,w,di),my={k,p:0};
   UP=my;UPX=null;wl(true);render();
-  ytAuth().then(t=>{if(UP!==my||my.cancel)throw new Error('cancelada');return ytUpload(t,f,title,setUP)}).then(id=>{
+  const mute=MU[k]!==false;
+  Promise.all([ytAuth(),mute?quitarAudio(f).catch(er=>{throw new Error('no se pudo quitar el sonido ('+er.message+'). No se ha subido nada.')}):Promise.resolve({blob:f})]).then(([t,r])=>{if(UP!==my||my.cancel)throw new Error('cancelada');return ytUpload(t,r.blob,title,setUP)}).then(id=>{
     const ee=W(wid)&&W(wid).days[di]&&W(wid).days[di].ex.find(z=>z.id==eid);
     if(ee){(ee.videos=ee.videos||[]).push('https://youtu.be/'+id);save()}
-    delete PEND[k];UP=null;UPX=null;wl(false);render();alert('Vídeo subido ✓ YouTube puede tardar unos minutos en procesarlo.')
+    delete PEND[k];delete MU[k];UP=null;UPX=null;wl(false);render();alert('Vídeo subido ✓ YouTube puede tardar unos minutos en procesarlo.')
   }).catch(err=>{const c=err.message=='cancelada'||my.cancel;if(!c)ytTok=null;if(UP===my)UP=null;UPX=null;wl(false);render();if(!c)alert('No se pudo subir: '+err.message)})}
 function cancelSubir(){if(!UP||!confirm('¿Cancelar la subida? El vídeo no se subirá a YouTube.'))return;UP.cancel=true;
   if(UPX)UPX.abort();else{UP=null;wl(false);render()}}
@@ -211,8 +212,8 @@ function vid(e,x){const k=dk(x,'v'),f=PEND[k],vs=e.videos||[];
     return `<div class="row"><button class="f" onclick="window.open('${esc(u)}','_blank')">▶ Vídeo ${i+1}</button><button onclick="showV(${x},${i})">${on?'Ocultar':'Ver aquí'}</button><button class="g" onclick="delV(${x},${i})">✕</button></div>`+
     (on&&id?`<iframe src="https://www.youtube.com/embed/${id}" style="width:100%;aspect-ratio:16/9;border:0;border-radius:8px" allowfullscreen></iframe>`:'')}).join('');
   let slot;
-  if(UP&&UP.k==k)slot=`<div class="row"><div class="f"><div class="bar"><i id="bar" style="width:${UP.p}%"></i></div><small id="ust">${UP.p?'Subiendo… '+UP.p+' %':'Conectando con Google…'}</small></div>${UP.p<100?'<button class="g" id="ucan" onclick="cancelSubir()">Cancelar</button>':''}</div><small>No cierres la app hasta que termine.</small>`;
-  else if(f)slot=`<div class="row"><span class="f">${esc(f.name)} · ${(f.size/1048576).toFixed(0)} MB</span><button class="p" onclick="subir(${x})">Subir a YouTube</button><button class="g" onclick="delP(${x})">✕</button></div>`;
+  if(UP&&UP.k==k)slot=`<div class="row"><div class="f"><div class="bar"><i id="bar" style="width:${UP.p}%"></i></div><small id="ust">${UP.p?'Subiendo… '+UP.p+' %':'Preparando…'}</small></div>${UP.p<100?'<button class="g" id="ucan" onclick="cancelSubir()">Cancelar</button>':''}</div><small>No cierres la app hasta que termine.</small>`;
+  else if(f)slot=`<div class="row"><span class="f">${esc(f.name)} · ${(f.size/1048576).toFixed(0)} MB</span><button class="p" onclick="subir(${x})">Subir a YouTube</button><button class="g" onclick="delP(${x})">✕</button></div><div class="row"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" ${MU[k]!==false?'checked':''} onchange="MU['${k}']=this.checked"> 🔇 Quitar el sonido</label></div>`;
   else slot=`<div class="row"><label class="btn f">📹 ${vs.length?'Añadir otro vídeo':'Elegir vídeo de la galería'}<input type="file" accept="video/*" hidden onchange="pick(${x},this.files[0])"></label></div>`+
     (vs.length?'':`<div class="row"><input class="f" placeholder="…o pega un enlace de YouTube" onchange="setV(${x},this.value)"></div>`);
   return lista+slot}
@@ -321,6 +322,30 @@ const ICO={sol:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stro
  luna:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'};
 function temaBtn(){const l=document.documentElement.dataset.theme=='light';
   return `<button class="ic" aria-label="${l?'Modo oscuro':'Modo claro'}" title="${l?'Modo oscuro':'Modo claro'}" onclick="toggleTema();render()">${l?ICO.luna:ICO.sol}</button>`}
+/* ---------- QUITAR EL SONIDO DEL VÍDEO (sin recodificar) ---------- */
+let MU={};
+async function quitarAudio(file){
+  const rd=async(o,l)=>new DataView(await file.slice(o,o+l).arrayBuffer());
+  let o=0,moov=null;
+  while(o<file.size){
+    const h=await rd(o,16);if(h.byteLength<8)break;
+    let sz=h.getUint32(0),hl=8;const ty=String.fromCharCode(h.getUint8(4),h.getUint8(5),h.getUint8(6),h.getUint8(7));
+    if(sz==1){sz=h.getUint32(8)*4294967296+h.getUint32(12);hl=16}else if(sz==0)sz=file.size-o;
+    if(sz<hl)throw new Error('formato de vídeo no compatible');
+    if(ty=='moof')throw new Error('vídeo fragmentado no compatible');
+    if(ty=='moov'){moov={o,sz,hl};break}
+    o+=sz}
+  if(!moov)throw new Error('formato de vídeo no compatible');
+  if(moov.sz>67108864)throw new Error('vídeo no compatible');
+  const b=new DataView(await file.slice(moov.o,moov.o+moov.sz).arrayBuffer()),
+    t4=p=>String.fromCharCode(b.getUint8(p),b.getUint8(p+1),b.getUint8(p+2),b.getUint8(p+3)),
+    kids=(s,e)=>{const r=[];while(s+8<=e){let z=b.getUint32(s),hl=8;if(z==1){z=b.getUint32(s+8)*4294967296+b.getUint32(s+12);hl=16}else if(z==0)z=e-s;if(z<hl||s+z>e)break;r.push({p:s,sz:z,hl,ty:t4(s+4)});s+=z}return r},
+    pos=[];
+  for(const t of kids(moov.hl,b.byteLength))if(t.ty=='trak')for(const m of kids(t.p+t.hl,t.p+t.sz))if(m.ty=='mdia')for(const h of kids(m.p+m.hl,m.p+m.sz))if(h.ty=='hdlr'&&t4(h.p+h.hl+8)=='soun')pos.push(t.p);
+  const parts=[];let last=0;
+  for(const p of pos){const a=moov.o+p+4;parts.push(file.slice(last,a),new Uint8Array([102,114,101,101]));last=a+4}
+  parts.push(file.slice(last));
+  return{blob:new Blob(parts,{type:file.type||'video/mp4'}),n:pos.length}}
 /* ---------- ESTADÍSTICAS ---------- */
 function series(name){ // por semana: mejor 1RM estimado, peso máx, volumen
   return S.weeks.map(w=>{let b=0,m=0,v=0;
